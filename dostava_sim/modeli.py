@@ -54,19 +54,112 @@ class Narudzba:
 
 
 @dataclass(frozen=True)
-class Stanica:
-    """Jedno zaustavljanje vozila na adresi narudžbe."""
+class Scenarij:
+    """Ulazni podaci za jedan dan: vozni park i narudžbe."""
+
+    vozila: tuple[Vozilo, ...]
+    narudzbe: tuple[Narudzba, ...]
+
+
+# --- Koraci rute -----------------------------------------------------------
+# Ruta je niz koraka poredanih po vremenu. Vožnja između koraka nije poseban
+# korak: izračunava se iz lokacija (udaljenost.py).
+
+
+@dataclass(frozen=True)
+class Dostava:
+    """Zaustavljanje na adresi narudžbe."""
 
     narudzba: Narudzba
-    dolazak: int  # minute od ponoći
+    dolazak: int  # kad vozilo stigne na adresu
+    pocetak: int  # kad dostava počne (kasnije od dolaska ako se čeka prozor)
+    kraj: int  # kad vozilo krene dalje
     kasnjenje_min: int  # 0 ako je dolazak unutar prozora
 
 
 @dataclass(frozen=True)
+class Povratak:
+    """Vozilo stiže u depo. Ovim korakom završava tura."""
+
+    dolazak: int
+
+    @property
+    def kraj(self) -> int:
+        return self.dolazak
+
+
+@dataclass(frozen=True)
+class Utovar:
+    """Ponovni utovar u depou, između dviju tura."""
+
+    pocetak: int
+    kraj: int
+
+
+@dataclass(frozen=True)
+class Pauza:
+    """Pauza vozača kamiona, na mjestu gdje se vozilo zateklo."""
+
+    pocetak: int
+    kraj: int
+
+
+Korak = Dostava | Povratak | Utovar | Pauza
+
+
+@dataclass(frozen=True)
 class Ruta:
-    """Plan jednog vozila za cijeli dan."""
+    """Plan jednog vozila za cijeli dan. Vozilo kreće iz depoa u vrijeme polazak."""
 
     vozilo: Vozilo
-    stanice: tuple[Stanica, ...]
-    ukupno_km: float
-    kraj_dana: int  # minute od ponoći, povratak u depo
+    polazak: int
+    koraci: tuple[Korak, ...]
+
+    @property
+    def kraj_dana(self) -> int:
+        """Kraj zadnjeg koraka. Za vozilo bez koraka to je vrijeme polaska."""
+        if not self.koraci:
+            return self.polazak
+        return self.koraci[-1].kraj
+
+    @property
+    def ture(self) -> tuple[tuple[Dostava, ...], ...]:
+        """Dostave podijeljene po turama. Tura završava povratkom u depo."""
+        ture: list[tuple[Dostava, ...]] = []
+        trenutna: list[Dostava] = []
+        for korak in self.koraci:
+            if isinstance(korak, Dostava):
+                trenutna.append(korak)
+            elif isinstance(korak, Povratak) and trenutna:
+                ture.append(tuple(trenutna))
+                trenutna = []
+        if trenutna:  # tura bez povratka; pravilo 2 to prijavljuje
+            ture.append(tuple(trenutna))
+        return tuple(ture)
+
+    @property
+    def ukupno_km(self) -> float:
+        """Ukupno prijeđeni km, izračunato iz lokacija koraka."""
+        # Uvoz unutar funkcije jer udaljenost.py uvozi Lokacija iz ovog modula.
+        from dostava_sim.udaljenost import km
+
+        ukupno = 0.0
+        trenutna = DEPO
+        for korak in self.koraci:
+            if isinstance(korak, Dostava):
+                cilj = korak.narudzba.lokacija
+            elif isinstance(korak, Povratak):
+                cilj = DEPO
+            else:  # utovar i pauza su na mjestu
+                continue
+            ukupno += km(trenutna, cilj)
+            trenutna = cilj
+        return ukupno
+
+
+@dataclass(frozen=True)
+class Raspored:
+    """Rezultat dispečera: rute svih vozila i narudžbe koje nisu raspoređene."""
+
+    rute: tuple[Ruta, ...]
+    neisporucene: tuple[Narudzba, ...]

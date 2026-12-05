@@ -7,7 +7,8 @@
 ## Struktura datoteka
 ```
 dostava_sim/
-  modeli.py        # Lokacija, Vozilo, Narudzba, Stanica, Ruta
+  modeli.py        # Lokacija, Vozilo, Narudzba, Scenarij, Ruta i koraci rute, Raspored
+  pravila.py       # brojevi iz pravila; kraj dana se izvodi iz 9 h
   generator.py     # lažni podaci, uvijek s istim seedom
   udaljenost.py    # km i minute između dviju točaka
   dispecer/
@@ -25,8 +26,13 @@ tests/
 - **Lokacija**: x, y (km od depoa)
 - **Vozilo**: id, tip, nosivost_kg, volumen_m3
 - **Narudzba**: id, lokacija, masa_kg, volumen_m3, prozor_od, prozor_do (minute od 00:00)
-- **Stanica**: narudzba, dolazak, kasnjenje_min
-- **Ruta**: vozilo, popis stanica, ukupno_km, kraj_dana
+- **Ruta**: vozilo, polazak, koraci (poredani po vremenu). ukupno_km, kraj_dana i ture se izračunavaju.
+- **Korak** je jedno od:
+  - **Dostava**: narudzba, dolazak, pocetak, kraj, kasnjenje_min
+  - **Povratak**: dolazak u depo (kraj ture)
+  - **Utovar**: pocetak, kraj (20 min, u depou, između tura)
+  - **Pauza**: pocetak, kraj (45 min, samo kamion)
+- **Raspored**: rute, neisporucene narudžbe
 
 Vrijeme se svugdje vodi u minutama od ponoći (08:00 = 480). Tako nema problema s formatima.
 

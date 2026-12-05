@@ -2,13 +2,9 @@
 
 import pytest
 
-from dostava_sim.generator import (
-    KRAJ_DANA,
-    POCETAK_DANA,
-    POLA_PODRUCJA_KM,
-    generiraj,
-)
+from dostava_sim.generator import POLA_PODRUCJA_KM, generiraj
 from dostava_sim.modeli import KAMION, KOMBI
+from dostava_sim.pravila import KRAJ_DANA, POCETAK_DANA
 
 
 def test_isti_seed_isti_podaci():

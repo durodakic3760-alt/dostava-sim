@@ -27,14 +27,21 @@ razilaze, pitaj korisnika prije promjene.
 Tok podataka: `generator` → `dispecer` (naivni ili pametni) → `simulacija` → `provjera` → `izvjestaj`.
 - `udaljenost.py` je jedino mjesto za izračun km i minuta
   (zračna linija × 1,3, 50 km/h). Ostali moduli ga ne smiju preračunavati sami.
-- `provjera.py` provjerava sva pravila iz ZADATAK.md na gotovom rezultatu, neovisno o
-  dispečeru. Svako pravilo ima svoj test.
+- `pravila.py` drži sve brojeve iz pravila. `KRAJ_DANA` se izvodi iz početka dana i 9 h.
+  Te brojeve ne piši nigdje drugdje.
+- Ruta je niz koraka (Dostava, Povratak, Utovar, Pauza). Ture, km i kraj dana se izvode, ne zapisuju.
+- `provjera.py` provjerava sva pravila iz ZADATAK.md na gotovom rasporedu, neovisno o
+  dispečeru, i vraća popis `Krsenje(pravilo, vozilo, opis)`. Zapisanim vremenima ne vjeruje,
+  nego ih ponovno računa. Pravilo 0 znači da se raspored ne slaže sam sa sobom.
 - Dispečer narudžbu koju ne može rasporediti vraća kao neisporučenu, nikad je ne ispušta.
 
 ## Odluke iz razine 1 koje nisu očite
 - Pauza 45 min nakon 4,5 h vožnje vrijedi samo za mali kamion i ne ulazi u radni dan od 9 h.
 - Ponovni utovar u depou (20 min) ulazi u radni dan od 9 h.
 - 4,5 h do pauze je čista vožnja: vrijeme na adresama i ponovni utovar se ne broje.
+- Vozilo koje stigne prije prozora čeka do početka prozora. Dostava prije prozora krši pravilo 5.
+- Pauza traje točno 45 min. Kombi nema pauzu.
+- Prvi utovar prije prve ture se ne broji. Broji se samo ponovni utovar.
 
 ## Način rada (vježba po razinama)
 - Prije kodiranja pokaži plan i čekaj odobrenje.

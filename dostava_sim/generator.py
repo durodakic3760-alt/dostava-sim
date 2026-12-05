@@ -5,9 +5,17 @@ Zato isti seed uvijek daje iste podatke.
 """
 
 import random
-from dataclasses import dataclass
 
-from dostava_sim.modeli import KAMION, KOMBI, Lokacija, Narudzba, Vozilo, napravi_vozilo
+from dostava_sim.modeli import (
+    KAMION,
+    KOMBI,
+    Lokacija,
+    Narudzba,
+    Scenarij,
+    Vozilo,
+    napravi_vozilo,
+)
+from dostava_sim.pravila import KRAJ_DANA, POCETAK_DANA
 
 # Granice iz ZADATAK.md.
 MIN_NARUDZBI, MAX_NARUDZBI = 30, 150
@@ -15,24 +23,16 @@ MIN_VOZILA, MAX_VOZILA = 3, 8
 
 # Pretpostavke koje je korisnik odobrio na razini 2.
 POLA_PODRUCJA_KM = 25.0  # kvadrat 50 × 50 km oko depoa
-POCETAK_DANA = 8 * 60  # 08:00
-KRAJ_DANA = 17 * 60  # 17:00
+# Prozori traju do kraja dana. Kasni prozori su namjerno takvi da se neke
+# narudžbe ne mogu isporučiti, kao i u stvarnosti.
 PROZORI = (
-    (8 * 60, 12 * 60),  # 08–12
+    (POCETAK_DANA, 12 * 60),  # 08–12
     (10 * 60, 14 * 60),  # 10–14
     (12 * 60, 16 * 60),  # 12–16
-    (13 * 60, 17 * 60),  # 13–17
+    (13 * 60, KRAJ_DANA),  # 13–17
 )
 MASA_KG = (5.0, 200.0)
 VOLUMEN_M3 = (0.02, 1.0)
-
-
-@dataclass(frozen=True)
-class Scenarij:
-    """Ulazni podaci za jedan dan: vozni park i narudžbe."""
-
-    vozila: tuple[Vozilo, ...]
-    narudzbe: tuple[Narudzba, ...]
 
 
 def generiraj(seed: int, broj_narudzbi: int, broj_vozila: int) -> Scenarij:
