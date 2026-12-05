@@ -21,6 +21,7 @@ i broju neisporučenih narudžbi.
 5. Svaka narudžba ima vremenski prozor (npr. 08:00–12:00). Dolazak nakon prozora je kašnjenje.
 6. Narudžba koja se ne može rasporediti mora se prijaviti kao neisporučena, nikad tiho izgubiti.
 7. Mali kamion mora imati 45 minuta pauze nakon 4,5 sata vožnje. Za kombi ovo pravilo ne vrijedi.
+   4,5 sata je čista vožnja: vrijeme na adresama i ponovni utovar se ne broje.
 8. Vozilo smije voziti više tura dnevno. Svaka tura kreće iz depoa i završava u depou.
    Ponovni utovar u depou traje 20 minuta.
 
