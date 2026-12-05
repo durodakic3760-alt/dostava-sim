@@ -1,5 +1,10 @@
 """Testovi naredbenog retka."""
 
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from dostava_sim.cli import main
@@ -59,3 +64,25 @@ def test_hladnjace(tmp_path, capsys):
     assert "6 vozila, od toga 2 hladnjače, dispečer pametni" in ispis
     assert "(hladno)" in ispis
     assert "hladnjaca" in (tmp_path / CSV_VOZILA).read_text(encoding="utf-8-sig")
+
+
+def test_ispis_preusmjeren_u_datoteku_je_utf8(tmp_path):
+    """CLI sam postavi UTF-8 izlaz, bez PYTHONIOENCODING.
+
+    Kad je ispis preusmjeren u datoteku, Python bira kodnu stranicu sustava
+    (na hrvatskom Windowsu cp1250, koja nema znak m³).
+    """
+    korijen = Path(__file__).resolve().parents[1]
+    okolina = {k: v for k, v in os.environ.items() if k not in ("PYTHONIOENCODING", "PYTHONUTF8")}
+    okolina["PYTHONPATH"] = str(korijen)
+    datoteka = tmp_path / "ispis.txt"
+    with open(datoteka, "wb") as izlaz:
+        rezultat = subprocess.run(
+            [sys.executable, "-m", "dostava_sim", "--seed", "42", "--narudzbe", "100",
+             "--dispecer", "naivni", "--izlaz", str(tmp_path / "izlaz")],
+            cwd=tmp_path, env=okolina, stdout=izlaz, stderr=subprocess.PIPE,
+        )
+    assert rezultat.returncode == 0, rezultat.stderr.decode("utf-8", "replace")
+    ispis = datoteka.read_bytes().decode("utf-8")
+    assert "m³" in ispis
+    assert "Provjera pravila: nema kršenja" in ispis

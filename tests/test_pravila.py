@@ -8,10 +8,24 @@ Korisne udaljenosti (od depoa):
   (25, 25)  → 46,0 km  →  56 min,   (25, 25) ↔ (-25, -25) → 111 min
 """
 
+from dataclasses import replace
+
 import pytest
 
-from dostava_sim.modeli import DEPO, HLADNJACA, KAMION, KOMBI, Lokacija, napravi_vozilo
+from dostava_sim.generator import generiraj
+from dostava_sim.modeli import (
+    DEPO,
+    HLADNJACA,
+    KAMION,
+    KOMBI,
+    Lokacija,
+    Raspored,
+    Ruta,
+    Scenarij,
+    napravi_vozilo,
+)
 from dostava_sim.pravila import POCETAK_DANA, RADNI_DAN_MIN, VOZNJA_DO_PAUZE_MIN
+from dostava_sim.provjera import provjeri
 from dostava_sim.udaljenost import minute
 
 from tests.pomocnici import (
@@ -48,6 +62,55 @@ def test_pravilo_0_los_nepoznato_vozilo():
     ruta = slozi_rutu(KAMION_1, [narudzba("N1", 3, 4), "depo"])
     krsenja = provjeri_rute(ruta, vozila=(KOMBI_1,))
     assert pravila(krsenja) == {0}
+
+
+# Varanje: dispečer u raspored zapiše izmijenjenu kopiju vozila ili narudžbe.
+# Provjera mora usporediti kopiju sa scenarijem i pravila računati s pravim podacima.
+
+TESKA = narudzba("N1", 3, 4, masa=2000, volumen=0.1)  # ne stane u kombi od 1200 kg
+VELIKA = narudzba("N1", 3, 4, masa=10, volumen=15)  # ne stane u kombi od 10 m³
+HLADNA = narudzba("N1", 3, 4, hladnjaca=True)
+USKA = narudzba("N1", 3, 4, prozor=(POCETAK_DANA, POCETAK_DANA + 1))  # dolazak 08:08
+KASNA = narudzba("N1", 3, 4, prozor=(10 * 60, 12 * 60))  # dolazak 08:08, prije prozora
+
+
+def _provjeri_varanje(prava_vozila, prave_narudzbe, ruta, neisporucene=()):
+    scenarij = Scenarij(vozila=tuple(prava_vozila), narudzbe=tuple(prave_narudzbe))
+    return provjeri(scenarij, Raspored(rute=(ruta,), neisporucene=tuple(neisporucene)))
+
+
+@pytest.mark.parametrize("lazno_vozilo, prava, ocekivano", [
+    (replace(KOMBI_1, nosivost_kg=99999), TESKA, {0, 1}),
+    (replace(KOMBI_1, volumen_m3=999), VELIKA, {0, 1}),
+    (replace(KOMBI_1, tip=HLADNJACA), HLADNA, {0, 9}),
+], ids=["napuhana_nosivost", "napuhan_volumen", "kombi_kao_hladnjaca"])
+def test_pravilo_0_los_lazno_vozilo(lazno_vozilo, prava, ocekivano):
+    ruta = slozi_rutu(lazno_vozilo, [prava, "depo"])
+    krsenja = _provjeri_varanje([KOMBI_1], [prava], ruta)
+    assert pravila(krsenja) == ocekivano
+
+
+@pytest.mark.parametrize("prava, promjene, ocekivano", [
+    (TESKA, {"masa_kg": 10}, {0, 1}),
+    (VELIKA, {"volumen_m3": 0.1}, {0, 1}),
+    (HLADNA, {"hladnjaca": False}, {0, 9}),
+    (USKA, {"prozor_do": 17 * 60}, {0, 5}),  # skriveno kašnjenje
+    (KASNA, {"prozor_od": POCETAK_DANA}, {0, 5}),  # dostava prije prozora
+], ids=["smanjena_masa", "smanjen_volumen", "skinuta_hladnjaca",
+        "produljen_prozor_do", "pomaknut_prozor_od"])
+def test_pravilo_0_los_lazna_narudzba(prava, promjene, ocekivano):
+    ruta = slozi_rutu(KOMBI_1, [replace(prava, **promjene), "depo"])
+    krsenja = _provjeri_varanje([KOMBI_1], [prava], ruta)
+    assert pravila(krsenja) == ocekivano
+
+
+def test_pravilo_0_los_lazna_neisporucena():
+    # Prava narudžba stane u prazni kombi; kopija je napuhana da izgleda nemoguće.
+    prava = narudzba("N1", 3, 4, masa=10)
+    lazna = replace(prava, masa_kg=5000)
+    ruta = slozi_rutu(KOMBI_1, [])
+    krsenja = _provjeri_varanje([KOMBI_1], [prava], ruta, neisporucene=[lazna])
+    assert pravila(krsenja) == {0, 6}
 
 
 # --- Pravilo 1: nema preopterećenja --------------------------------------------
@@ -158,7 +221,7 @@ def test_pravilo_5_los_dostava_prije_prozora():
 
 
 def test_pravilo_6_ispravan_prijavljena_neisporucena():
-    n3 = narudzba("N3", 20, 20)
+    n3 = narudzba("N3", 20, 20, masa=5000)  # ne stane ni u jedno vozilo
     ruta = slozi_rutu(KOMBI_1, [narudzba("N1", 3, 4), narudzba("N2", 6, 8), "depo"])
     assert provjeri_rute(ruta, neisporucene=(n3,)) == []
 
@@ -175,6 +238,72 @@ def test_pravilo_6_los_dvaput():
     ruta = slozi_rutu(KOMBI_1, [n1, "depo"])
     krsenja = provjeri_rute(ruta, neisporucene=(n1,))
     assert pravila(krsenja) == {6}
+
+
+# Neisporučena smije biti samo narudžba koju nijedno vozilo ne može uzeti.
+# Provjera to gleda tako da narudžbu doda kao novu turu na kraj rute.
+
+# Tri ture do (25, 25): 3 × 117 + 2 × 20 = 391 min, ostaje 149 min do 9 h.
+DALEKA = [narudzba(f"D{i}", 25, 25) for i in range(1, 5)]
+TRI_TURE = [DALEKA[0], "depo", "utovar", DALEKA[1], "depo", "utovar", DALEKA[2], "depo"]
+# Četiri ture: 4 × 117 + 3 × 20 = 528 min, ostaje 12 min, manje od utovara.
+CETIRI_TURE = TRI_TURE + ["utovar", DALEKA[3], "depo"]
+
+
+def test_pravilo_6_los_neisporucena_stane_u_prazno_vozilo():
+    ruta = slozi_rutu(KOMBI_1, [])
+    krsenja = provjeri_rute(ruta, neisporucene=(narudzba("N1", 3, 4),))
+    assert pravila(krsenja) == {6}
+
+
+def test_pravilo_6_los_neisporucena_stane_na_kraj_rute():
+    ruta = slozi_rutu(KOMBI_1, TRI_TURE)
+    krsenja = provjeri_rute(ruta, neisporucene=(narudzba("N1", 3, 4),))
+    assert pravila(krsenja) == {6}
+
+
+def test_pravilo_6_los_neisporucena_stane_iako_ce_kasniti():
+    # Kašnjenje je dopušteno, pa narudžba s prošlim prozorom nije razlog za odbijanje.
+    ruta = slozi_rutu(KOMBI_1, [])
+    prosla = narudzba("N1", 3, 4, prozor=(POCETAK_DANA, POCETAK_DANA + 1))
+    assert pravila(provjeri_rute(ruta, neisporucene=(prosla,))) == {6}
+
+
+def test_pravilo_6_los_sve_neisporucene():
+    """Dispečer koji ništa ne vozi i sve proglasi neisporučenim."""
+    scenarij = generiraj(42, 100, 5)
+    prazne = tuple(Ruta(v, POCETAK_DANA, ()) for v in scenarij.vozila)
+    raspored = Raspored(rute=prazne, neisporucene=scenarij.narudzbe)
+    assert pravila(provjeri(scenarij, raspored)) == {6}
+
+
+def test_pravilo_6_ispravan_nema_vremena_za_novu_turu():
+    ruta = slozi_rutu(KOMBI_1, CETIRI_TURE)
+    assert provjeri_rute(ruta, neisporucene=(narudzba("N1", 3, 4),)) == []
+
+
+def test_pravilo_6_ispravan_cekanje_na_prozor_prelazi_9_h():
+    # Dolazak 08:08, čekanje do 16:50, povratak 17:03: 543 min > 540 min.
+    ruta = slozi_rutu(KOMBI_1, [])
+    kasna = narudzba("N1", 3, 4, prozor=(16 * 60 + 50, 17 * 60))
+    assert provjeri_rute(ruta, neisporucene=(kasna,)) == []
+
+
+def test_pravilo_6_ispravan_ne_stane_po_hladnjaci():
+    ruta = slozi_rutu(KOMBI_1, [])
+    hladna = narudzba("N1", 3, 4, hladnjaca=True)
+    assert provjeri_rute(ruta, neisporucene=(hladna,)) == []
+
+
+def test_pravilo_6_ispravan_kamionu_bi_trebala_nova_pauza():
+    # Već 223 min vožnje bez pauze; nova tura do (25, 25) dodaje 112 min.
+    # Provjera je oprezna: tura koja traži novu pauzu se ne smatra mogućom.
+    ruta = slozi_rutu(KAMION_1, [A1, B, "depo"])
+    nova = narudzba("N1", 25, 25)
+    assert provjeri_rute(ruta, neisporucene=(nova,)) == []
+    # Kombi nema pauzu, pa ista tura njemu stane.
+    ruta_kombija = slozi_rutu(KOMBI_1, [A1, B, "depo"])
+    assert pravila(provjeri_rute(ruta_kombija, neisporucene=(nova,))) == {6}
 
 
 # --- Pravilo 7: pauza kamiona --------------------------------------------------

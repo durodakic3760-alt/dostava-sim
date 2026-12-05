@@ -22,6 +22,8 @@ i broju neisporučenih narudžbi.
 5. Svaka narudžba ima vremenski prozor (npr. 08:00–12:00). Dolazak nakon prozora je kašnjenje.
    Vozilo koje stigne prije prozora čeka do početka prozora. Dostava prije prozora nije dopuštena.
 6. Narudžba koja se ne može rasporediti mora se prijaviti kao neisporučena, nikad tiho izgubiti.
+   Neisporučena smije biti samo narudžba koju nijedno vozilo ne može uzeti: kršenje je ako bi
+   stala kao nova tura na kraj rute nekog vozila bez kršenja pravila 1–9. Kašnjenje nije razlog.
 7. Mali kamion mora imati 45 minuta pauze nakon 4,5 sata vožnje. Za kombi i hladnjaču ovo pravilo ne vrijedi.
    4,5 sata je čista vožnja: vrijeme na adresama i ponovni utovar se ne broje.
    Pauza traje točno 45 minuta. Samo mali kamion ima pauzu.

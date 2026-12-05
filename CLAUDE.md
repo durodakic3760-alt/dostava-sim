@@ -51,6 +51,8 @@ Tok podataka: `generator` → `dispecer` (naivni ili pametni) → `simulacija` �
 - Kašnjenje je dopušteno pri raspoređivanju i broji se. Neisporučena je samo narudžba
   koju nijedno vozilo ne može uzeti po pravilima 1–9.
 - Sva vozila kreću iz depoa u 08:00.
+- Provjera javlja pravilo 6 i kad neisporučena narudžba stane kao nova tura na kraj rute
+  nekog vozila. Provjera uspoređuje vozila i narudžbe iz rasporeda s onima iz scenarija.
 
 ## Način rada (vježba po razinama)
 - Prije kodiranja pokaži plan i čekaj odobrenje.
