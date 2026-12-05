@@ -23,6 +23,7 @@ razilaze, pitaj korisnika prije promjene.
 - Jedna datoteka: `py -m pytest tests/test_generator.py`
 - Jedan test: `py -m pytest tests/test_generator.py::ime_testa`
 - Usporedba dispečera na seedovima 1–10: `py -m dostava_sim.usporedba`
+- Široka provjera svih dispečera (oko 2 min): `py -m tests.siroka_provjera`
 - Pokretanje: `py -m dostava_sim --seed 42 --narudzbe 100 --vozila 5 --dispecer pametni --hladnjace 0`
 - Ponovno snimanje reference (samo kad se izlaz namjerno mijenja): `py tests/referenca/napravi.py`
 

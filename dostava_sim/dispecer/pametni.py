@@ -9,6 +9,11 @@ novu turu. Kad ništa ne stane u radni dan, ruta je gotova.
 
 Na kraju 2-opt okreće dijelove tura dok god to smanjuje km, a da broj
 kašnjenja ne poraste i radni dan ostane unutar 9 h.
+
+Zatim dispečer prođe narudžbe koje su ostale neraspoređene i svaku koja stane
+doda kao novu turu na kraj rute nekog vozila. Vozila se pune jedno po jedno,
+pa se ranije vozilo više ne vraća po narudžbu koja mu je na kraju dana stala.
+Neisporučena smije biti samo narudžba koju nijedno vozilo ne može uzeti.
 """
 
 from dostava_sim.modeli import DEPO, HLADNJACA, KAMION, Narudzba, Raspored, Ruta, Scenarij, Vozilo
@@ -16,11 +21,13 @@ from dostava_sim.pravila import RADNI_DAN_MIN
 from dostava_sim.simulacija import (
     Stanje,
     broj_kasnjenja,
+    dodaj_narudzbu,
     pocni,
     radno_vrijeme,
     simuliraj,
     stane,
     vrati_u_depo,
+    zavrsi,
 )
 from dostava_sim.udaljenost import km
 
@@ -33,10 +40,52 @@ def rasporedi(scenarij: Scenarij) -> Raspored:
         ture = _slozi_ture(vozilo, preostale)
         rute_po_vozilu[vozilo.id] = _dva_opt(vozilo, ture)
 
+    _dodaj_neisporucene(scenarij.vozila, rute_po_vozilu, preostale)
+
     return Raspored(
         rute=tuple(rute_po_vozilu[v.id] for v in scenarij.vozila),
         neisporucene=tuple(preostale.values()),
     )
+
+
+def _dodaj_neisporucene(
+    vozila: tuple[Vozilo, ...], rute_po_vozilu: dict[str, Ruta], preostale: dict[str, Narudzba]
+) -> None:
+    """Svaku preostalu narudžbu koja stane dodaj kao novu turu na kraj neke rute.
+
+    Narudžbe idu redom po id-ju. Ako stane u više vozila, prednost ima ono kod
+    kojeg ne kasni, zatim ono kod kojeg dostava najranije počinje, pa po id-ju.
+    Dodana narudžba mijenja rutu, pa se iduća provjerava na novom stanju.
+    Rute i preostale mijenja na mjestu.
+    """
+    for narudzba in list(preostale.values()):
+        najbolje = None
+        najbolji_kljuc = None
+        for vozilo in vozila:
+            novo = stane(_stanje_za_novu_turu(rute_po_vozilu[vozilo.id]), narudzba)
+            if novo is None:
+                continue
+            dostava = novo.koraci[-1]
+            kljuc = (dostava.kasnjenje_min > 0, dostava.pocetak, vozilo.id)
+            if najbolji_kljuc is None or kljuc < najbolji_kljuc:
+                najbolje, najbolji_kljuc = novo, kljuc
+        if najbolje is not None:
+            rute_po_vozilu[najbolje.vozilo.id] = zavrsi(najbolje)
+            del preostale[narudzba.id]
+
+
+def _stanje_za_novu_turu(ruta: Ruta) -> Stanje:
+    """Stanje vozila na kraju rute, spremno za novu turu.
+
+    Ture se ponovno prođu kroz simulaciju. Vozilo bez dostava je na početku dana
+    i već utovareno; inače je u depou i iduća dostava počinje ponovnim utovarom.
+    """
+    stanje = pocni(ruta.vozilo, ruta.polazak)
+    for tura in ruta.ture:
+        for dostava in tura:
+            stanje = dodaj_narudzbu(stanje, dostava.narudzba)
+        stanje = vrati_u_depo(stanje)
+    return stanje
 
 
 def _najbolja(stanje: Stanje, preostale: dict[str, Narudzba]) -> tuple[Narudzba, Stanje] | None:
