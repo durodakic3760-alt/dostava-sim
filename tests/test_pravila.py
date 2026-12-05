@@ -8,8 +8,11 @@ Korisne udaljenosti (od depoa):
   (25, 25)  → 46,0 km  →  56 min,   (25, 25) ↔ (-25, -25) → 111 min
 """
 
-from dostava_sim.modeli import KAMION, KOMBI, napravi_vozilo
-from dostava_sim.pravila import POCETAK_DANA
+import pytest
+
+from dostava_sim.modeli import DEPO, KAMION, KOMBI, Lokacija, napravi_vozilo
+from dostava_sim.pravila import POCETAK_DANA, RADNI_DAN_MIN, VOZNJA_DO_PAUZE_MIN
+from dostava_sim.udaljenost import minute
 
 from tests.pomocnici import (
     narudzba,
@@ -232,6 +235,73 @@ def test_pravilo_8_los_utovar_izvan_depoa():
     ruta = slozi_rutu(KOMBI_1, [narudzba("N1", 3, 4), "utovar", narudzba("N2", 6, 8), "depo"])
     krsenja = provjeri_rute(ruta)
     assert pravila(krsenja) == {8}
+
+
+# --- Granice: točno na granici prolazi, 1 jedinica preko pada ------------------
+
+
+@pytest.mark.parametrize("druga_kg, prolazi", [(1500, True), (1501, False)])
+def test_granica_pravilo_1_nosivost_kamiona(druga_kg, prolazi):
+    # 2000 + 1500 = 3500 kg = točno nosivost kamiona; 3501 kg je 1 kg preko.
+    ruta = slozi_rutu(KAMION_1, [
+        narudzba("N1", 3, 4, masa=2000), narudzba("N2", 6, 8, masa=druga_kg), "depo",
+    ])
+    krsenja = provjeri_rute(ruta)
+    assert pravila(krsenja) == (set() if prolazi else {1})
+
+
+@pytest.mark.parametrize("prozor_od, prolazi", [(1007, True), (1008, False)])
+def test_granica_pravilo_3_radni_dan(prozor_od, prolazi):
+    # Polazak 08:00, dolazak na (3, 4) u 08:08, čekanje do prozor_od,
+    # 5 min dostave i 8 min natrag. Prozor od 16:47 daje točno 540 min, od 16:48 daje 541.
+    n1 = narudzba("N1", 3, 4, prozor=(prozor_od, 17 * 60))
+    ruta = slozi_rutu(KOMBI_1, [n1, "depo"])
+    ocekivani_rad = RADNI_DAN_MIN if prolazi else RADNI_DAN_MIN + 1
+    assert ruta.kraj_dana - ruta.polazak == ocekivani_rad
+    krsenja = provjeri_rute(ruta)
+    assert pravila(krsenja) == (set() if prolazi else {3})
+
+
+@pytest.mark.parametrize("polazak, prolazi", [(POCETAK_DANA, True), (POCETAK_DANA - 1, False)])
+def test_granica_pravilo_3_polazak(polazak, prolazi):
+    ruta = slozi_rutu(KOMBI_1, [narudzba("N1", 3, 4), "depo"], polazak=polazak)
+    krsenja = provjeri_rute(ruta)
+    assert pravila(krsenja) == (set() if prolazi else {3})
+
+
+# Pravilo 7: kamion vozi četiri ture bez pauze, utovar se ne broji u vožnju.
+# Tri ture do (24,9; 0): 3 × 2 × 39 = 234 min. Zadnja tura do (11,5; 0) i natrag: 2 × 18 = 36 min.
+# Ukupno točno 270 min. U lošoj verziji zadnja tura ide preko (0,3; 0): 18 + 18 + 1 = 37 min → 271.
+DALEKA = (24.9, 0)
+ZADNJA = (11.5, 0)
+SKRETANJE = (0.3, 0)
+
+
+def _cetiri_ture_kamiona(sa_skretanjem: bool) -> list:
+    plan = []
+    for i in (1, 2, 3):
+        plan += [narudzba(f"K{i}", *DALEKA), "depo", "utovar"]
+    plan.append(narudzba("K4", *ZADNJA))
+    if sa_skretanjem:
+        plan.append(narudzba("K5", *SKRETANJE))
+    plan.append("depo")
+    return plan
+
+
+def test_granica_pravilo_7_preduvjeti():
+    """Minute vožnje na kojima se temelje testovi granice pravila 7."""
+    assert minute(DEPO, Lokacija(*DALEKA)) == 39
+    assert minute(DEPO, Lokacija(*ZADNJA)) == 18
+    assert minute(Lokacija(*ZADNJA), Lokacija(*SKRETANJE)) == 18
+    assert minute(Lokacija(*SKRETANJE), DEPO) == 1
+    assert 3 * 2 * 39 + 2 * 18 == VOZNJA_DO_PAUZE_MIN
+
+
+@pytest.mark.parametrize("sa_skretanjem, prolazi", [(False, True), (True, False)])
+def test_granica_pravilo_7_voznja_do_pauze(sa_skretanjem, prolazi):
+    ruta = slozi_rutu(KAMION_1, _cetiri_ture_kamiona(sa_skretanjem))
+    krsenja = provjeri_rute(ruta)
+    assert pravila(krsenja) == (set() if prolazi else {7})
 
 
 # --- Cijeli raspored ------------------------------------------------------------
