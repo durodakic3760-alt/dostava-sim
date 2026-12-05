@@ -6,6 +6,7 @@ import pytest
 
 from dostava_sim.dispecer import naivni, pametni
 from dostava_sim.generator import generiraj
+from dostava_sim.izvjestaj import tekst, zapisi_csv
 from dostava_sim.provjera import provjeri
 from dostava_sim.usporedba import SEEDOVI, izmjeri, usporedi, zadovoljava_kriterij
 
@@ -27,18 +28,33 @@ def test_raspored_nema_krsenja_na_granicama_velicine(ime, narudzbe, vozila):
     assert provjeri(scenarij, DISPECERI[ime].rasporedi(scenarij)) == []
 
 
-@pytest.mark.parametrize("ime", DISPECERI)
-def test_isti_seed_isti_raspored(ime):
-    scenarij = generiraj(42, 100, 5)
-    assert DISPECERI[ime].rasporedi(scenarij) == DISPECERI[ime].rasporedi(scenarij)
+def _cijeli_tok(ime, seed, narudzbe, vozila, mapa):
+    """Generator → dispečer → provjera → izvještaj u tekstu i CSV-u."""
+    scenarij = generiraj(seed, narudzbe, vozila)
+    raspored = DISPECERI[ime].rasporedi(scenarij)
+    krsenja = provjeri(scenarij, raspored)
+    ispis = tekst(raspored, "naslov", krsenja)
+    csv_datoteke = zapisi_csv(raspored, mapa)
+    return raspored, krsenja, ispis, csv_datoteke
 
 
 @pytest.mark.parametrize("ime", DISPECERI)
-def test_150_narudzbi_ispod_5_sekundi(ime):
-    scenarij = generiraj(1, 150, 8)
+def test_isti_seed_isti_rezultat(ime, tmp_path):
+    """Dva neovisna prolaza od istog seeda daju isti raspored, ispis i CSV."""
+    prvi = _cijeli_tok(ime, 42, 100, 5, tmp_path / "prvi")
+    drugi = _cijeli_tok(ime, 42, 100, 5, tmp_path / "drugi")
+    assert prvi[0] == drugi[0]
+    assert prvi[2] == drugi[2]
+    for a, b in zip(prvi[3], drugi[3]):
+        assert a.read_bytes() == b.read_bytes()
+
+
+@pytest.mark.parametrize("ime", DISPECERI)
+def test_150_narudzbi_cijeli_tok_ispod_5_sekundi(ime, tmp_path):
     pocetak = time.perf_counter()
-    DISPECERI[ime].rasporedi(scenarij)
+    _, krsenja, _, _ = _cijeli_tok(ime, 1, 150, 8, tmp_path)
     assert time.perf_counter() - pocetak < 5
+    assert krsenja == []
 
 
 @pytest.mark.parametrize("seed", SEEDOVI)

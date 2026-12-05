@@ -31,7 +31,12 @@ i broju neisporučenih narudžbi.
 - Ruta po vozilu: redoslijed stanica, vrijeme dolaska, teret.
 - Dnevni izvještaj: ukupni km, broj i prosjek kašnjenja, iskorištenost vozila,
   popis neisporučenih narudžbi.
-- Izvještaj u terminalu i kao CSV.
+- Iskorištenost vozila su dva broja:
+  - radno vrijeme u % od 9 h (pauza kamiona se ne broji, kao u pravilu 3),
+  - prosječna popunjenost tura po masi, u % od nosivosti vozila.
+- Izvještaj u terminalu i kao CSV: jedan redak po dostavi (vozilo, tura, narudžba,
+  dolazak, kašnjenje, teret) i zasebna CSV datoteka s izvještajem po vozilu.
+  CSV je za hrvatski Excel: separator točka-zarez, decimalni zarez, UTF-8 s BOM-om.
 
 ## Kriteriji uspjeha
 - Isti „seed“ (početni broj generatora) daje uvijek isti rezultat.

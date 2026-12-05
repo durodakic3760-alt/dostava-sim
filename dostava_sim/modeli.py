@@ -17,6 +17,11 @@ class Lokacija:
     y: float
 
 
+def hhmm(minuta: int) -> str:
+    """Minute od ponoći u obliku „HH:MM“. Samo za ispis."""
+    return f"{minuta // 60:02d}:{minuta % 60:02d}"
+
+
 # Depo je ishodište koordinatnog sustava.
 DEPO = Lokacija(0.0, 0.0)
 

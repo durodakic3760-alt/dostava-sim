@@ -1,0 +1,37 @@
+"""Testovi naredbenog retka."""
+
+import pytest
+
+from dostava_sim.cli import main
+from dostava_sim.izvjestaj import CSV_DOSTAVE, CSV_VOZILA
+
+
+def test_zadano_5_vozila_i_pametni_dispecer(tmp_path, capsys):
+    kod = main(["--seed", "42", "--narudzbe", "30", "--izlaz", str(tmp_path)])
+    ispis = capsys.readouterr().out
+    assert kod == 0
+    assert "seed 42, 30 narudžbi, 5 vozila, dispečer pametni" in ispis
+    assert "Provjera pravila: nema kršenja" in ispis
+    assert (tmp_path / CSV_DOSTAVE).exists()
+    assert (tmp_path / CSV_VOZILA).exists()
+
+
+def test_naivni_dispecer_i_broj_vozila(tmp_path, capsys):
+    kod = main([
+        "--seed", "1", "--narudzbe", "40", "--vozila", "3",
+        "--dispecer", "naivni", "--izlaz", str(tmp_path),
+    ])
+    assert kod == 0
+    assert "3 vozila, dispečer naivni" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("argumenti", [
+    ["--seed", "42", "--narudzbe", "200"],  # izvan 30–150
+    ["--seed", "42", "--narudzbe", "100", "--vozila", "9"],  # izvan 3–8
+    ["--narudzbe", "100"],  # nema seeda
+    ["--seed", "42", "--narudzbe", "100", "--dispecer", "nepoznati"],
+])
+def test_krivi_argumenti_izlaze_s_kodom_2(argumenti, tmp_path):
+    with pytest.raises(SystemExit) as izlaz:
+        main([*argumenti, "--izlaz", str(tmp_path)])
+    assert izlaz.value.code == 2

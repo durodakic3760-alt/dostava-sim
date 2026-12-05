@@ -10,6 +10,7 @@ razilaze, pitaj korisnika prije promjene.
 
 ## Pravila projekta
 - Python 3, samo standardna biblioteka. Jedina vanjska ovisnost je `pytest`.
+- Na ovom računalu Python se pokreće s "py", ne "python".
 - Vrijeme se svugdje vodi kao cijeli broj minuta od ponoći (08:00 = 480).
   Pretvorba u „HH:MM“ samo pri ispisu (izvještaj, CLI).
 - Komentari i docstringovi na hrvatskom. Imena u kodu bez dijakritika
@@ -18,11 +19,11 @@ razilaze, pitaj korisnika prije promjene.
   Nikad globalni `random` modul: isti seed mora dati isti rezultat.
 
 ## Naredbe
-- Svi testovi: `python -m pytest`
-- Jedna datoteka: `python -m pytest tests/test_generator.py`
-- Jedan test: `python -m pytest tests/test_generator.py::ime_testa`
-- Usporedba dispečera na seedovima 1–10: `python -m dostava_sim.usporedba`
-- Pokretanje (od razine 4): `python -m dostava_sim --seed 42 --narudzbe 100`
+- Svi testovi: `py -m pytest`
+- Jedna datoteka: `py -m pytest tests/test_generator.py`
+- Jedan test: `py -m pytest tests/test_generator.py::ime_testa`
+- Usporedba dispečera na seedovima 1–10: `py -m dostava_sim.usporedba`
+- Pokretanje: `py -m dostava_sim --seed 42 --narudzbe 100 --vozila 5 --dispecer pametni`
 
 ## Arhitektura
 Tok podataka: `generator` → `dispecer` (naivni ili pametni) → `simulacija` → `provjera` → `izvjestaj`.

@@ -7,7 +7,8 @@ from dataclasses import dataclass
 
 from dostava_sim.dispecer import naivni, pametni
 from dostava_sim.generator import generiraj
-from dostava_sim.modeli import Dostava, Raspored
+from dostava_sim.izvjestaj import dnevni
+from dostava_sim.modeli import Raspored
 
 SEEDOVI = range(1, 11)
 BROJ_NARUDZBI = 100
@@ -21,6 +22,8 @@ class Metrike:
     kasnjenja: int
     prosjek_kasnjenja_min: float  # prosjek među zakašnjelim dostavama
     neisporucene: int
+    radno_vrijeme_pct: float  # iskorištenost: prosjek radnog vremena od 9 h
+    popunjenost_masa_pct: float  # iskorištenost: prosječna popunjenost tura po masi
 
     @property
     def km_po_narudzbi(self) -> float:
@@ -29,14 +32,15 @@ class Metrike:
 
 
 def izmjeri(raspored: Raspored) -> Metrike:
-    dostave = [k for r in raspored.rute for k in r.koraci if isinstance(k, Dostava)]
-    kasne = [d.kasnjenje_min for d in dostave if d.kasnjenje_min > 0]
+    d = dnevni(raspored)
     return Metrike(
-        km=sum(r.ukupno_km for r in raspored.rute),
-        isporucene=len(dostave),
-        kasnjenja=len(kasne),
-        prosjek_kasnjenja_min=sum(kasne) / len(kasne) if kasne else 0.0,
-        neisporucene=len(raspored.neisporucene),
+        km=d.ukupno_km,
+        isporucene=d.isporucene,
+        kasnjenja=d.kasnjenja,
+        prosjek_kasnjenja_min=d.prosjek_kasnjenja_min,
+        neisporucene=len(d.neisporucene),
+        radno_vrijeme_pct=d.radno_vrijeme_pct,
+        popunjenost_masa_pct=d.popunjenost_masa_pct or 0.0,
     )
 
 
@@ -58,20 +62,23 @@ def usporedi(seed: int, broj_narudzbi: int = BROJ_NARUDZBI, broj_vozila: int = B
 
 def tablica(seedovi=SEEDOVI) -> str:
     redovi = [
-        f"Usporedba: {BROJ_NARUDZBI} narudžbi, {BROJ_VOZILA} vozila",
+        f"Usporedba: {BROJ_NARUDZBI} narudžbi, {BROJ_VOZILA} vozila (N = naivni, P = pametni)",
         "",
         f"{'seed':>4} | {'km N/P':>15} | {'km/narudžba N/P':>15} | {'kašnjenja N/P':>13} "
-        f"| {'neisporučene N/P':>16} | kriterij",
-        "-" * 93,
+        f"| {'neisporučene N/P':>16} | {'rad. vrijeme % N/P':>18} "
+        f"| {'popunjenost % N/P':>17} | kriterij",
+        "-" * 135,
     ]
     for seed in seedovi:
         n, p = usporedi(seed)
         kriterij = "DA" if zadovoljava_kriterij(n, p) else "NE"
         km = f"{n.km:.1f}/{p.km:.1f}"
         km_po = f"{n.km_po_narudzbi:.1f}/{p.km_po_narudzbi:.1f}"
+        rad = f"{n.radno_vrijeme_pct:.1f}/{p.radno_vrijeme_pct:.1f}"
+        pop = f"{n.popunjenost_masa_pct:.1f}/{p.popunjenost_masa_pct:.1f}"
         redovi.append(
             f"{seed:>4} | {km:>15} | {km_po:>15} | {f'{n.kasnjenja}/{p.kasnjenja}':>13} "
-            f"| {f'{n.neisporucene}/{p.neisporucene}':>16} | {kriterij}"
+            f"| {f'{n.neisporucene}/{p.neisporucene}':>16} | {rad:>18} | {pop:>17} | {kriterij}"
         )
     return "\n".join(redovi)
 

@@ -19,7 +19,7 @@ dostava_sim/
   usporedba.py     # tablica naivni vs pametni na više seedova
   provjera.py      # provjerava sva pravila na gotovom rezultatu
   izvjestaj.py     # terminal + CSV
-  cli.py           # pokretanje: python -m dostava_sim --seed 42 --narudzbe 100
+  cli.py           # pokretanje: py -m dostava_sim --seed 42 --narudzbe 100 --vozila 5 --dispecer pametni
 tests/
   test_pravila.py, test_generator.py, test_dispecer.py, test_simulacija.py
 ```

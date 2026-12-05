@@ -21,6 +21,7 @@ from dostava_sim.modeli import (
     Ruta,
     Scenarij,
     Utovar,
+    hhmm,
 )
 from dostava_sim.pravila import (
     PAUZA_MIN,
@@ -48,10 +49,6 @@ def provjeri(scenarij: Scenarij, raspored: Raspored) -> list[Krsenje]:
             krsenja.extend(provjera_rute(ruta))
     krsenja.extend(_pravilo_6(scenarij, raspored))
     return krsenja
-
-
-def _hhmm(minuta: int) -> str:
-    return f"{minuta // 60:02d}:{minuta % 60:02d}"
 
 
 # --- Pravilo 0: dosljednost -------------------------------------------------
@@ -85,13 +82,13 @@ def _pravilo_0_vremena(ruta: Ruta) -> list[Krsenje]:
             ocekivano = vrijeme + minute(lokacija, n.lokacija)
             if korak.dolazak != ocekivano:
                 krsenja.append(Krsenje(0, v, (
-                    f"{n.id}: zapisan dolazak {_hhmm(korak.dolazak)}, "
-                    f"a prema udaljenosti {_hhmm(ocekivano)}"
+                    f"{n.id}: zapisan dolazak {hhmm(korak.dolazak)}, "
+                    f"a prema udaljenosti {hhmm(ocekivano)}"
                 )))
             dopusteni_pocetak = {korak.dolazak, max(korak.dolazak, n.prozor_od)}
             if korak.pocetak not in dopusteni_pocetak:
                 krsenja.append(Krsenje(0, v, (
-                    f"{n.id}: početak {_hhmm(korak.pocetak)} nije ni dolazak "
+                    f"{n.id}: početak {hhmm(korak.pocetak)} nije ni dolazak "
                     "ni početak prozora"
                 )))
             lokacija = n.lokacija
@@ -100,8 +97,8 @@ def _pravilo_0_vremena(ruta: Ruta) -> list[Krsenje]:
             ocekivano = vrijeme + minute(lokacija, DEPO)
             if korak.dolazak != ocekivano:
                 krsenja.append(Krsenje(0, v, (
-                    f"povratak u depo zapisan u {_hhmm(korak.dolazak)}, "
-                    f"a prema udaljenosti {_hhmm(ocekivano)}"
+                    f"povratak u depo zapisan u {hhmm(korak.dolazak)}, "
+                    f"a prema udaljenosti {hhmm(ocekivano)}"
                 )))
             lokacija = DEPO
             vrijeme = korak.dolazak
@@ -109,8 +106,8 @@ def _pravilo_0_vremena(ruta: Ruta) -> list[Krsenje]:
             if korak.pocetak != vrijeme:
                 naziv = "utovar" if isinstance(korak, Utovar) else "pauza"
                 krsenja.append(Krsenje(0, v, (
-                    f"{naziv} počinje u {_hhmm(korak.pocetak)}, "
-                    f"a prethodni korak završava u {_hhmm(vrijeme)}"
+                    f"{naziv} počinje u {hhmm(korak.pocetak)}, "
+                    f"a prethodni korak završava u {hhmm(vrijeme)}"
                 )))
             vrijeme = korak.kraj
     return krsenja
@@ -151,7 +148,7 @@ def _pravilo_3(ruta: Ruta) -> list[Krsenje]:
     v = ruta.vozilo.id
     if ruta.polazak < POCETAK_DANA:
         krsenja.append(Krsenje(3, v, (
-            f"polazak u {_hhmm(ruta.polazak)}, najraniji je {_hhmm(POCETAK_DANA)}"
+            f"polazak u {hhmm(ruta.polazak)}, najraniji je {hhmm(POCETAK_DANA)}"
         )))
     pauze = 0
     if ruta.vozilo.tip == KAMION:
@@ -186,8 +183,8 @@ def _pravilo_5(ruta: Ruta) -> list[Krsenje]:
         n = k.narudzba
         if k.pocetak < n.prozor_od:
             krsenja.append(Krsenje(5, v, (
-                f"{n.id}: dostava u {_hhmm(k.pocetak)}, prije prozora "
-                f"{_hhmm(n.prozor_od)}–{_hhmm(n.prozor_do)}"
+                f"{n.id}: dostava u {hhmm(k.pocetak)}, prije prozora "
+                f"{hhmm(n.prozor_od)}–{hhmm(n.prozor_do)}"
             )))
         stvarno = max(0, k.dolazak - n.prozor_do)
         if k.kasnjenje_min != stvarno:
@@ -230,7 +227,7 @@ def _pravilo_7(ruta: Ruta) -> list[Krsenje]:
         for k in ruta.koraci:
             if isinstance(k, Pauza):
                 krsenja.append(Krsenje(7, v, (
-                    f"pauza u {_hhmm(k.pocetak)}: pauza je samo za kamion"
+                    f"pauza u {hhmm(k.pocetak)}: pauza je samo za kamion"
                 )))
         return krsenja
 
@@ -242,7 +239,7 @@ def _pravilo_7(ruta: Ruta) -> list[Krsenje]:
             trajanje = k.kraj - k.pocetak
             if trajanje != PAUZA_MIN:
                 krsenja.append(Krsenje(7, v, (
-                    f"pauza u {_hhmm(k.pocetak)} traje {trajanje} min, mora {PAUZA_MIN} min"
+                    f"pauza u {hhmm(k.pocetak)} traje {trajanje} min, mora {PAUZA_MIN} min"
                 )))
             if trajanje >= PAUZA_MIN:  # prekratka pauza ne poništava vožnju
                 voznja = 0
@@ -280,10 +277,10 @@ def _pravilo_8(ruta: Ruta) -> list[Krsenje]:
             trajanje = k.kraj - k.pocetak
             if trajanje != UTOVAR_MIN:
                 krsenja.append(Krsenje(8, v, (
-                    f"utovar u {_hhmm(k.pocetak)} traje {trajanje} min, mora {UTOVAR_MIN} min"
+                    f"utovar u {hhmm(k.pocetak)} traje {trajanje} min, mora {UTOVAR_MIN} min"
                 )))
             if not u_depou:
-                krsenja.append(Krsenje(8, v, f"utovar u {_hhmm(k.pocetak)} nije u depou"))
+                krsenja.append(Krsenje(8, v, f"utovar u {hhmm(k.pocetak)} nije u depou"))
             utovareno = True
         elif isinstance(k, Dostava):
             if u_depou and not utovareno:
