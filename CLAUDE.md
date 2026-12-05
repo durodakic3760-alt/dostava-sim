@@ -21,6 +21,7 @@ razilaze, pitaj korisnika prije promjene.
 - Svi testovi: `python -m pytest`
 - Jedna datoteka: `python -m pytest tests/test_generator.py`
 - Jedan test: `python -m pytest tests/test_generator.py::ime_testa`
+- Usporedba dispečera na seedovima 1–10: `python -m dostava_sim.usporedba`
 - Pokretanje (od razine 4): `python -m dostava_sim --seed 42 --narudzbe 100`
 
 ## Arhitektura
@@ -30,6 +31,9 @@ Tok podataka: `generator` → `dispecer` (naivni ili pametni) → `simulacija` �
 - `pravila.py` drži sve brojeve iz pravila. `KRAJ_DANA` se izvodi iz početka dana i 9 h.
   Te brojeve ne piši nigdje drugdje.
 - Ruta je niz koraka (Dostava, Povratak, Utovar, Pauza). Ture, km i kraj dana se izvode, ne zapisuju.
+- `simulacija.py` je jedino mjesto koje računa vremena rute te umeće utovar i pauzu.
+  Dispečeri samo biraju koje narudžbe idu u koju turu i kojim redom.
+  Testni `tests/pomocnici.slozi_rutu` je namjerno neovisan od simulacije.
 - `provjera.py` provjerava sva pravila iz ZADATAK.md na gotovom rasporedu, neovisno o
   dispečeru, i vraća popis `Krsenje(pravilo, vozilo, opis)`. Zapisanim vremenima ne vjeruje,
   nego ih ponovno računa. Pravilo 0 znači da se raspored ne slaže sam sa sobom.
@@ -42,6 +46,9 @@ Tok podataka: `generator` → `dispecer` (naivni ili pametni) → `simulacija` �
 - Vozilo koje stigne prije prozora čeka do početka prozora. Dostava prije prozora krši pravilo 5.
 - Pauza traje točno 45 min. Kombi nema pauzu.
 - Prvi utovar prije prve ture se ne broji. Broji se samo ponovni utovar.
+- Kašnjenje je dopušteno pri raspoređivanju i broji se. Neisporučena je samo narudžba
+  koju nijedno vozilo ne može uzeti po pravilima 1–8.
+- Sva vozila kreću iz depoa u 08:00.
 
 ## Način rada (vježba po razinama)
 - Prije kodiranja pokaži plan i čekaj odobrenje.

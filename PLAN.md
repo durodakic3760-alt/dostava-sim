@@ -13,8 +13,10 @@ dostava_sim/
   udaljenost.py    # km i minute između dviju točaka
   dispecer/
     naivni.py      # narudžbe redom, u prvo vozilo gdje stane
-    pametni.py     # najbliža sljedeća + kapacitet, zatim 2-opt poboljšanje rute
+    pametni.py     # najbliža sljedeća po vremenu (vožnja + čekanje), prednost onima koje
+                   # neće kasniti, uz kapacitet; zatim 2-opt poboljšanje rute
   simulacija.py    # prolazi rutu kroz vrijeme, računa dolaske i kašnjenja
+  usporedba.py     # tablica naivni vs pametni na više seedova
   provjera.py      # provjerava sva pravila na gotovom rezultatu
   izvjestaj.py     # terminal + CSV
   cli.py           # pokretanje: python -m dostava_sim --seed 42 --narudzbe 100

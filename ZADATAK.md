@@ -36,6 +36,7 @@ i broju neisporučenih narudžbi.
 ## Kriteriji uspjeha
 - Isti „seed“ (početni broj generatora) daje uvijek isti rezultat.
 - Svako pravilo iz popisa ima automatski test.
-- „Pametna“ strategija ima manje ukupnih km od „naivne“, a broj kašnjenja i broj
-  neisporučenih narudžbi pritom ne smije porasti.
+- „Pametna“ strategija ima manje km po isporučenoj narudžbi od „naivne“, a broj kašnjenja
+  i broj neisporučenih narudžbi pritom ne smije porasti. Ukupni km nisu mjerilo jer
+  strategija koja manje isporuči i manje vozi.
 - 150 narudžbi se izračuna za manje od 5 sekundi.
