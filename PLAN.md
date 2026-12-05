@@ -36,7 +36,7 @@ Vrijeme se svugdje vodi u minutama od ponoći (08:00 = 480). Tako nema problema 
 | Razina | Što nastaje | Dokaz da je gotovo |
 |---|---|---|
 | 2 Temelji | modeli, generator, udaljenost, git | generator s istim seedom daje iste podatke |
-| 3 Testovi | provjera.py + testovi za svih 6 pravila | testovi namjerno padaju na lošem rasporedu |
+| 3 Testovi | provjera.py + testovi za svih 8 pravila | testovi namjerno padaju na lošem rasporedu |
 | 4 Algoritam | naivni i pametni dispečer, simulacija | tablica usporedbe km / kašnjenja na 10 seedova |
 | 5 Greška | skrivena greška, lov iz simptoma | test koji je hvata + popravak |
 | 6 Refaktor | novi tip vozila: hladnjača (samo neke narudžbe) | svi stari testovi prolaze |

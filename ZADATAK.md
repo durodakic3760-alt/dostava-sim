@@ -15,7 +15,8 @@ i broju neisporučenih narudžbi.
 ## Pravila (moraju vrijediti uvijek)
 1. Vozilo nikad ne smije biti preopterećeno, ni po masi ni po volumenu.
 2. Svako vozilo kreće iz depoa i vraća se u depo.
-3. Radni dan vozača je najviše 9 sati, uključujući povratak u depo.
+3. Radni dan vozača je najviše 9 sati, uključujući povratak u depo i ponovni utovar u depou.
+   Pauza iz pravila 7 ne ulazi u tih 9 sati.
 4. Zadržavanje na svakoj adresi je 5 minuta.
 5. Svaka narudžba ima vremenski prozor (npr. 08:00–12:00). Dolazak nakon prozora je kašnjenje.
 6. Narudžba koja se ne može rasporediti mora se prijaviti kao neisporučena, nikad tiho izgubiti.
