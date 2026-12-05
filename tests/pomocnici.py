@@ -38,8 +38,9 @@ def narudzba(
     masa: float = 10.0,
     volumen: float = 0.1,
     prozor: tuple[int, int] = (POCETAK_DANA, KRAJ_DANA),
+    hladnjaca: bool = False,
 ) -> Narudzba:
-    return Narudzba(id, Lokacija(x, y), masa, volumen, prozor[0], prozor[1])
+    return Narudzba(id, Lokacija(x, y), masa, volumen, prozor[0], prozor[1], hladnjaca)
 
 
 def slozi_rutu(

@@ -5,8 +5,10 @@ Zato isti seed uvijek daje iste podatke.
 """
 
 import random
+from dataclasses import replace
 
 from dostava_sim.modeli import (
+    HLADNJACA,
     KAMION,
     KOMBI,
     Lokacija,
@@ -32,11 +34,21 @@ PROZORI = (
     (13 * 60, KRAJ_DANA),  # 13–17
 )
 MASA_KG = (5.0, 200.0)
+# Razina 6: udio narudžbi koje traže hladnjaču, kad u voznom parku ima hladnjača.
+UDIO_HLADNIH = 0.2
 VOLUMEN_M3 = (0.02, 1.0)
 
 
-def generiraj(seed: int, broj_narudzbi: int, broj_vozila: int) -> Scenarij:
-    """Napravi scenarij za zadani seed."""
+def generiraj(
+    seed: int, broj_narudzbi: int, broj_vozila: int, broj_hladnjaca: int = 0
+) -> Scenarij:
+    """Napravi scenarij za zadani seed.
+
+    Hladnjače su dio broja vozila. Ostala vozila nastaju kao prije razine 6,
+    a hladnjače i oznake hladnih narudžbi izvlače se tek nakon svega ostalog.
+    Zato bez hladnjača generator troši točno iste slučajne brojeve kao prije
+    i daje iste podatke.
+    """
     if not MIN_NARUDZBI <= broj_narudzbi <= MAX_NARUDZBI:
         raise ValueError(
             f"Broj narudžbi mora biti {MIN_NARUDZBI}–{MAX_NARUDZBI}, a zadano je {broj_narudzbi}."
@@ -45,10 +57,24 @@ def generiraj(seed: int, broj_narudzbi: int, broj_vozila: int) -> Scenarij:
         raise ValueError(
             f"Broj vozila mora biti {MIN_VOZILA}–{MAX_VOZILA}, a zadano je {broj_vozila}."
         )
+    najvise_hladnjaca = broj_vozila - 2  # uvijek barem jedan kombi i jedan kamion
+    if not 0 <= broj_hladnjaca <= najvise_hladnjaca:
+        raise ValueError(
+            f"Broj hladnjača mora biti 0–{najvise_hladnjaca} za {broj_vozila} vozila, "
+            f"a zadano je {broj_hladnjaca}."
+        )
 
     rng = random.Random(seed)
-    vozila = _generiraj_vozila(rng, broj_vozila)
+    obicna = broj_vozila - broj_hladnjaca
+    vozila = _generiraj_vozila(rng, obicna)
     narudzbe = tuple(_generiraj_narudzbu(rng, i) for i in range(1, broj_narudzbi + 1))
+    if broj_hladnjaca:
+        vozila += tuple(
+            napravi_vozilo(f"V{i}", HLADNJACA) for i in range(obicna + 1, broj_vozila + 1)
+        )
+        narudzbe = tuple(
+            replace(n, hladnjaca=True) if rng.random() < UDIO_HLADNIH else n for n in narudzbe
+        )
     return Scenarij(vozila=vozila, narudzbe=narudzbe)
 
 

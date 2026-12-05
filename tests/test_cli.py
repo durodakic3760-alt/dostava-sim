@@ -30,8 +30,21 @@ def test_naivni_dispecer_i_broj_vozila(tmp_path, capsys):
     ["--seed", "42", "--narudzbe", "100", "--vozila", "9"],  # izvan 3–8
     ["--narudzbe", "100"],  # nema seeda
     ["--seed", "42", "--narudzbe", "100", "--dispecer", "nepoznati"],
+    ["--seed", "42", "--narudzbe", "100", "--vozila", "5", "--hladnjace", "4"],  # treba kombi i kamion
 ])
 def test_krivi_argumenti_izlaze_s_kodom_2(argumenti, tmp_path):
     with pytest.raises(SystemExit) as izlaz:
         main([*argumenti, "--izlaz", str(tmp_path)])
     assert izlaz.value.code == 2
+
+
+def test_hladnjace(tmp_path, capsys):
+    kod = main([
+        "--seed", "42", "--narudzbe", "60", "--vozila", "6", "--hladnjace", "2",
+        "--izlaz", str(tmp_path),
+    ])
+    ispis = capsys.readouterr().out
+    assert kod == 0
+    assert "6 vozila, od toga 2 hladnjače, dispečer pametni" in ispis
+    assert "(hladno)" in ispis
+    assert "hladnjaca" in (tmp_path / CSV_VOZILA).read_text(encoding="utf-8-sig")

@@ -20,14 +20,16 @@ dostava_sim/
   provjera.py      # provjerava sva pravila na gotovom rezultatu
   izvjestaj.py     # terminal + CSV
   cli.py           # pokretanje: py -m dostava_sim --seed 42 --narudzbe 100 --vozila 5 --dispecer pametni
+                   #             [--hladnjace 0]
 tests/
   test_pravila.py, test_generator.py, test_dispecer.py, test_simulacija.py
 ```
 
 ## Podatkovni model (sažetak)
 - **Lokacija**: x, y (km od depoa)
-- **Vozilo**: id, tip, nosivost_kg, volumen_m3
-- **Narudzba**: id, lokacija, masa_kg, volumen_m3, prozor_od, prozor_do (minute od 00:00)
+- **Vozilo**: id, tip (kombi, kamion, hladnjaca), nosivost_kg, volumen_m3
+- **Narudzba**: id, lokacija, masa_kg, volumen_m3, prozor_od, prozor_do (minute od 00:00),
+  hladnjaca (traži li hladnjaču, pravilo 9)
 - **Ruta**: vozilo, polazak, koraci (poredani po vremenu). ukupno_km, kraj_dana i ture se izračunavaju.
 - **Korak** je jedno od:
   - **Dostava**: narudzba, dolazak, pocetak, kraj, kasnjenje_min

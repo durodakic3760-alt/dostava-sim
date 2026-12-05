@@ -28,9 +28,11 @@ DEPO = Lokacija(0.0, 0.0)
 # Tipovi vozila i njihov kapacitet: (nosivost u kg, volumen u m³).
 KOMBI = "kombi"
 KAMION = "kamion"
+HLADNJACA = "hladnjaca"  # razina 6, pravilo 9
 KAPACITET = {
     KOMBI: (1200.0, 10.0),
     KAMION: (3500.0, 20.0),
+    HLADNJACA: (1000.0, 8.0),
 }
 
 
@@ -56,6 +58,7 @@ class Narudzba:
     volumen_m3: float
     prozor_od: int  # minute od ponoći
     prozor_do: int  # minute od ponoći
+    hladnjaca: bool = False  # smije je voziti samo hladnjača (pravilo 9)
 
 
 @dataclass(frozen=True)

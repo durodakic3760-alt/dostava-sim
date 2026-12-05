@@ -3,14 +3,15 @@
 Vozila se popunjavaju jedno po jedno, kamioni prvi jer više stane u njih.
 Iz trenutnog mjesta vozilo bira narudžbu koja stane i koju može najranije
 početi isporučivati (vožnja + čekanje prozora). Prednost imaju narudžbe koje
-neće kasniti. Kad ništa više ne stane po teretu, vozilo se vraća u depo po
+neće kasniti. Hladnjača prvo bira narudžbe koje traže hladnjaču, jer ih
+nijedno drugo vozilo ne smije uzeti. Kad ništa više ne stane po teretu, vozilo se vraća u depo po
 novu turu. Kad ništa ne stane u radni dan, ruta je gotova.
 
 Na kraju 2-opt okreće dijelove tura dok god to smanjuje km, a da broj
 kašnjenja ne poraste i radni dan ostane unutar 9 h.
 """
 
-from dostava_sim.modeli import DEPO, KAMION, Narudzba, Raspored, Ruta, Scenarij, Vozilo
+from dostava_sim.modeli import DEPO, HLADNJACA, KAMION, Narudzba, Raspored, Ruta, Scenarij, Vozilo
 from dostava_sim.pravila import RADNI_DAN_MIN
 from dostava_sim.simulacija import (
     Stanje,
@@ -39,7 +40,12 @@ def rasporedi(scenarij: Scenarij) -> Raspored:
 
 
 def _najbolja(stanje: Stanje, preostale: dict[str, Narudzba]) -> tuple[Narudzba, Stanje] | None:
-    """Narudžba koja stane i najranije počinje, s prednošću onima koje ne kasne."""
+    """Narudžba koja stane i najranije počinje, s prednošću onima koje ne kasne.
+
+    Hladnjača prvo uzima narudžbe koje traže hladnjaču. Za ostala vozila prvi dio
+    ključa je uvijek False, pa se njihov izbor ne mijenja.
+    """
+    hladnjaca = stanje.vozilo.tip == HLADNJACA
     najbolja = None
     najbolji_kljuc = None
     for narudzba in preostale.values():
@@ -48,6 +54,7 @@ def _najbolja(stanje: Stanje, preostale: dict[str, Narudzba]) -> tuple[Narudzba,
             continue
         dostava = novo.koraci[-1]
         kljuc = (
+            hladnjaca and not narudzba.hladnjaca,
             dostava.kasnjenje_min > 0,
             dostava.pocetak,
             km(stanje.lokacija, narudzba.lokacija),

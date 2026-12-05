@@ -7,8 +7,11 @@ import pytest
 from dostava_sim.dispecer import naivni, pametni
 from dostava_sim.generator import generiraj
 from dostava_sim.izvjestaj import tekst, zapisi_csv
+from dostava_sim.modeli import HLADNJACA, Dostava, Scenarij, napravi_vozilo
 from dostava_sim.provjera import provjeri
 from dostava_sim.usporedba import SEEDOVI, izmjeri, usporedi, zadovoljava_kriterij
+
+from tests.pomocnici import narudzba
 
 DISPECERI = {"naivni": naivni, "pametni": pametni}
 
@@ -61,6 +64,32 @@ def test_150_narudzbi_cijeli_tok_ispod_5_sekundi(ime, tmp_path):
 def test_kriterij_uspjeha(seed):
     naivna, pametna = usporedi(seed)
     assert zadovoljava_kriterij(naivna, pametna), (naivna, pametna)
+
+
+@pytest.mark.parametrize("ime", DISPECERI)
+@pytest.mark.parametrize("seed", [1, 42, 99])
+def test_raspored_s_hladnjacama_nema_krsenja(ime, seed):
+    scenarij = generiraj(seed, 100, 6, broj_hladnjaca=2)
+    raspored = DISPECERI[ime].rasporedi(scenarij)
+    assert provjeri(scenarij, raspored) == []
+
+
+def test_pametni_hladnjaca_prvo_vozi_hladne():
+    """Hladne narudžbe ne smiju ostati neisporučene zato što je hladnjača
+    potrošila dan na obične."""
+    scenarij = generiraj(42, 100, 6, broj_hladnjaca=2)
+    raspored = pametni.rasporedi(scenarij)
+    assert not any(n.hladnjaca for n in raspored.neisporucene)
+
+
+def test_pametni_hladnjaca_bira_hladnu_prije_blize_obicne():
+    obicna = narudzba("N1", 1, 0)  # bliža, pa bi bez prednosti bila prva
+    hladna = narudzba("H1", 3, 4, hladnjaca=True)
+    scenarij = Scenarij(vozila=(napravi_vozilo("V1", HLADNJACA),), narudzbe=(obicna, hladna))
+    raspored = pametni.rasporedi(scenarij)
+    dostave = [k.narudzba.id for k in raspored.rute[0].koraci if isinstance(k, Dostava)]
+    assert dostave[0] == "H1"
+    assert provjeri(scenarij, raspored) == []
 
 
 def test_izmjeri_broji_sve_narudzbe():

@@ -1,7 +1,7 @@
 """Testovi simulacije. Uspoređuje se s ručno složenim rutama iz pomocnici.slozi_rutu,
 koji vremena računa neovisno o simulaciji."""
 
-from dostava_sim.modeli import KAMION, KOMBI, Pauza, napravi_vozilo
+from dostava_sim.modeli import HLADNJACA, KAMION, KOMBI, Pauza, napravi_vozilo
 from dostava_sim.pravila import RADNI_DAN_MIN
 from dostava_sim.simulacija import pocni, radno_vrijeme, simuliraj, stane, zavrsi
 
@@ -52,3 +52,18 @@ def test_zavrsi_zatvara_otvorenu_turu():
     stanje = stane(pocni(KOMBI_1), narudzba("N1", 3, 4))
     ruta = zavrsi(stanje)
     assert provjeri_rute(ruta) == []
+
+
+def test_stane_hladnu_narudzbu_daje_samo_hladnjaci():
+    hladna = narudzba("H1", 3, 4, hladnjaca=True)
+    assert stane(pocni(KOMBI_1), hladna) is None
+    assert stane(pocni(KAMION_1), hladna) is None
+    hladnjaca = napravi_vozilo("V3", HLADNJACA)
+    assert stane(pocni(hladnjaca), hladna) is not None
+    assert stane(pocni(hladnjaca), narudzba("N1", 3, 4)) is not None
+
+
+def test_hladnjaca_nikad_ne_dobije_pauzu():
+    a1, b, a2 = narudzba("K1", 25, 25), narudzba("K2", -25, -25), narudzba("K3", 25, 25)
+    ruta = simuliraj(napravi_vozilo("V3", HLADNJACA), [[a1, b, a2]])
+    assert not any(isinstance(k, Pauza) for k in ruta.koraci)

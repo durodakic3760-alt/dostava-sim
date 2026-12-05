@@ -1,0 +1,2 @@
+# Referenca se uspoređuje bajt po bajt: git ne smije mijenjati krajeve redaka.
+tests/referenca/seed_*/** -text

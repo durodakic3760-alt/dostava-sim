@@ -9,7 +9,8 @@ i broju neisporučenih narudžbi.
 - Jedan depo, 3–8 vozila, 30–150 narudžbi dnevno.
 - Lokacije su izmišljene točke (koordinate u km) na području ~50 × 50 km oko depoa.
 - Udaljenost = zračna linija × 1,3 (aproksimacija ceste). Prosječna brzina 50 km/h.
-- Dvije vrste vozila: kombi (1.200 kg, 10 m³) i mali kamion (3.500 kg, 20 m³).
+- Tri vrste vozila: kombi (1.200 kg, 10 m³), mali kamion (3.500 kg, 20 m³)
+  i hladnjača (1.000 kg, 8 m³).
 - Izlaz u terminalu i u datotekama. **Bez** karte, stvarnih adresa, prometa i web sučelja.
 
 ## Pravila (moraju vrijediti uvijek)
@@ -21,11 +22,13 @@ i broju neisporučenih narudžbi.
 5. Svaka narudžba ima vremenski prozor (npr. 08:00–12:00). Dolazak nakon prozora je kašnjenje.
    Vozilo koje stigne prije prozora čeka do početka prozora. Dostava prije prozora nije dopuštena.
 6. Narudžba koja se ne može rasporediti mora se prijaviti kao neisporučena, nikad tiho izgubiti.
-7. Mali kamion mora imati 45 minuta pauze nakon 4,5 sata vožnje. Za kombi ovo pravilo ne vrijedi.
+7. Mali kamion mora imati 45 minuta pauze nakon 4,5 sata vožnje. Za kombi i hladnjaču ovo pravilo ne vrijedi.
    4,5 sata je čista vožnja: vrijeme na adresama i ponovni utovar se ne broje.
-   Pauza traje točno 45 minuta. Kombi ne smije imati pauzu.
+   Pauza traje točno 45 minuta. Samo mali kamion ima pauzu.
 8. Vozilo smije voziti više tura dnevno. Svaka tura kreće iz depoa i završava u depou.
    Ponovni utovar u depou traje 20 minuta.
+9. Narudžba koja traži hladnjaču smije se voziti samo hladnjačom.
+   Hladnjača smije voziti i obične narudžbe.
 
 ## Izlaz
 - Ruta po vozilu: redoslijed stanica, vrijeme dolaska, teret.
@@ -45,3 +48,9 @@ i broju neisporučenih narudžbi.
   i broj neisporučenih narudžbi pritom ne smije porasti. Ukupni km nisu mjerilo jer
   strategija koja manje isporuči i manje vozi.
 - 150 narudžbi se izračuna za manje od 5 sekundi.
+
+## Poznate slabosti
+1. Pametni dispečer puni vozilo po vozilo, pa neka vozila ostanu neiskorištena
+   dok druga kasne (seed 42: V3 bez dostava, V4 i V5 ukupno 6 kašnjenja).
+2. Kombi i hladnjača nemaju stanku. Zakon o radu (čl. 73) traži najmanje 30 min
+   stanke za radnika koji radi najmanje 6 h dnevno.

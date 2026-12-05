@@ -14,6 +14,7 @@ from dataclasses import dataclass, replace
 
 from dostava_sim.modeli import (
     DEPO,
+    HLADNJACA,
     KAMION,
     Dostava,
     Korak,
@@ -142,9 +143,12 @@ def stane(stanje: Stanje, narudzba: Narudzba) -> Stanje | None:
 
     Narudžba stane ako tura ne prelazi kapacitet (pravilo 1) i ako se vozilo
     nakon nje još stigne vratiti u depo unutar radnog dana (pravila 2 i 3).
+    Narudžbu koja traži hladnjaču smije uzeti samo hladnjača (pravilo 9).
     Kašnjenje je dopušteno.
     """
     vozilo = stanje.vozilo
+    if narudzba.hladnjaca and vozilo.tip != HLADNJACA:
+        return None
     if stanje.teret_kg + narudzba.masa_kg > vozilo.nosivost_kg:
         return None
     if stanje.teret_m3 + narudzba.volumen_m3 > vozilo.volumen_m3:

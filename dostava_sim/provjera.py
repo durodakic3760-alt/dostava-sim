@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from dostava_sim.modeli import (
     DEPO,
+    HLADNJACA,
     KAMION,
     Dostava,
     Pauza,
@@ -113,7 +114,7 @@ def _pravilo_0_vremena(ruta: Ruta) -> list[Krsenje]:
     return krsenja
 
 
-# --- Pravila 1–8 -------------------------------------------------------------
+# --- Pravila 1–9 -------------------------------------------------------------
 
 
 def _pravilo_1(ruta: Ruta) -> list[Krsenje]:
@@ -292,6 +293,19 @@ def _pravilo_8(ruta: Ruta) -> list[Krsenje]:
     return krsenja
 
 
+def _pravilo_9(ruta: Ruta) -> list[Krsenje]:
+    """Narudžbu koja traži hladnjaču smije voziti samo hladnjača."""
+    if ruta.vozilo.tip == HLADNJACA:
+        return []  # hladnjača smije voziti i obične narudžbe
+    return [
+        Krsenje(9, ruta.vozilo.id, (
+            f"{k.narudzba.id}: traži hladnjaču, a vozi je {ruta.vozilo.tip}"
+        ))
+        for k in ruta.koraci
+        if isinstance(k, Dostava) and k.narudzba.hladnjaca
+    ]
+
+
 _PROVJERE_RUTE = (
     _pravilo_0_vremena,
     _pravilo_1,
@@ -301,4 +315,5 @@ _PROVJERE_RUTE = (
     _pravilo_5,
     _pravilo_7,
     _pravilo_8,
+    _pravilo_9,
 )

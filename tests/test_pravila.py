@@ -10,7 +10,7 @@ Korisne udaljenosti (od depoa):
 
 import pytest
 
-from dostava_sim.modeli import DEPO, KAMION, KOMBI, Lokacija, napravi_vozilo
+from dostava_sim.modeli import DEPO, HLADNJACA, KAMION, KOMBI, Lokacija, napravi_vozilo
 from dostava_sim.pravila import POCETAK_DANA, RADNI_DAN_MIN, VOZNJA_DO_PAUZE_MIN
 from dostava_sim.udaljenost import minute
 
@@ -24,6 +24,7 @@ from tests.pomocnici import (
 
 KOMBI_1 = napravi_vozilo("V1", KOMBI)
 KAMION_1 = napravi_vozilo("V2", KAMION)
+HLADNJACA_1 = napravi_vozilo("V3", HLADNJACA)
 
 
 # --- Pravilo 0: raspored se slaže sam sa sobom --------------------------------
@@ -235,6 +236,40 @@ def test_pravilo_8_los_utovar_izvan_depoa():
     ruta = slozi_rutu(KOMBI_1, [narudzba("N1", 3, 4), "utovar", narudzba("N2", 6, 8), "depo"])
     krsenja = provjeri_rute(ruta)
     assert pravila(krsenja) == {8}
+
+
+# --- Pravilo 9: hladne narudžbe samo hladnjačom -------------------------------
+
+HLADNA = narudzba("H1", 3, 4, hladnjaca=True)
+
+
+def test_pravilo_9_ispravan_hladnjaca_vozi_hladnu_i_obicnu():
+    ruta = slozi_rutu(HLADNJACA_1, [HLADNA, narudzba("N2", 6, 8), "depo"])
+    assert provjeri_rute(ruta) == []
+
+
+def test_pravilo_9_los_kombi_vozi_hladnu():
+    ruta = slozi_rutu(KOMBI_1, [narudzba("N1", 6, 8), HLADNA, "depo"])
+    krsenja = provjeri_rute(ruta)
+    assert pravila(krsenja) == {9}
+    assert "H1" in krsenja[0].opis
+
+
+def test_pravilo_9_los_kamion_vozi_hladnu():
+    ruta = slozi_rutu(KAMION_1, [HLADNA, "depo"])
+    assert pravila(provjeri_rute(ruta)) == {9}
+
+
+def test_pravilo_7_los_hladnjaca_s_pauzom():
+    ruta = slozi_rutu(HLADNJACA_1, [HLADNA, "pauza", "depo"])
+    assert pravila(provjeri_rute(ruta)) == {7}
+
+
+def test_pravilo_1_hladnjaca_nosivost_1000_kg():
+    dobro = slozi_rutu(HLADNJACA_1, [narudzba("N1", 3, 4, masa=1000), "depo"])
+    assert provjeri_rute(dobro) == []
+    lose = slozi_rutu(HLADNJACA_1, [narudzba("N1", 3, 4, masa=1000.1), "depo"])
+    assert pravila(provjeri_rute(lose)) == {1}
 
 
 # --- Granice: točno na granici prolazi, 1 jedinica preko pada ------------------

@@ -23,7 +23,8 @@ razilaze, pitaj korisnika prije promjene.
 - Jedna datoteka: `py -m pytest tests/test_generator.py`
 - Jedan test: `py -m pytest tests/test_generator.py::ime_testa`
 - Usporedba dispečera na seedovima 1–10: `py -m dostava_sim.usporedba`
-- Pokretanje: `py -m dostava_sim --seed 42 --narudzbe 100 --vozila 5 --dispecer pametni`
+- Pokretanje: `py -m dostava_sim --seed 42 --narudzbe 100 --vozila 5 --dispecer pametni --hladnjace 0`
+- Ponovno snimanje reference (samo kad se izlaz namjerno mijenja): `py tests/referenca/napravi.py`
 
 ## Arhitektura
 Tok podataka: `generator` → `dispecer` (naivni ili pametni) → `simulacija` → `provjera` → `izvjestaj`.
@@ -45,10 +46,10 @@ Tok podataka: `generator` → `dispecer` (naivni ili pametni) → `simulacija` �
 - Ponovni utovar u depou (20 min) ulazi u radni dan od 9 h.
 - 4,5 h do pauze je čista vožnja: vrijeme na adresama i ponovni utovar se ne broje.
 - Vozilo koje stigne prije prozora čeka do početka prozora. Dostava prije prozora krši pravilo 5.
-- Pauza traje točno 45 min. Kombi nema pauzu.
+- Pauza traje točno 45 min. Kombi i hladnjača nemaju pauzu.
 - Prvi utovar prije prve ture se ne broji. Broji se samo ponovni utovar.
 - Kašnjenje je dopušteno pri raspoređivanju i broji se. Neisporučena je samo narudžba
-  koju nijedno vozilo ne može uzeti po pravilima 1–8.
+  koju nijedno vozilo ne može uzeti po pravilima 1–9.
 - Sva vozila kreću iz depoa u 08:00.
 
 ## Način rada (vježba po razinama)

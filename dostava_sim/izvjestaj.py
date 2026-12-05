@@ -153,6 +153,11 @@ def _postotak(vrijednost: float | None) -> str:
     return "—" if vrijednost is None else f"{broj(vrijednost, 1)} %"
 
 
+def _oznaka(n: Narudzba) -> str:
+    """Id narudžbe, s oznakom ako traži hladnjaču."""
+    return f"{n.id} (hladno)" if n.hladnjaca else n.id
+
+
 def _tekst_rute(ruta: Ruta) -> list[str]:
     v = ruta.vozilo
     redovi = [
@@ -169,7 +174,7 @@ def _tekst_rute(ruta: Ruta) -> list[str]:
             s = next(po_redu)
             prozor = f"{hhmm(n.prozor_od)}–{hhmm(n.prozor_do)}"
             redovi.append(
-                f"  {hhmm(korak.dolazak):<7}  {n.id:<26}  {prozor:<11}  "
+                f"  {hhmm(korak.dolazak):<7}  {_oznaka(n):<26}  {prozor:<11}  "
                 f"{hhmm(korak.pocetak):<7}  {korak.kasnjenje_min:>6}  "
                 f"{broj(s.teret_kg, 1):>8}  {broj(s.teret_m3, 2):>8}"
             )
@@ -192,14 +197,16 @@ def _tekst_rute(ruta: Ruta) -> list[str]:
 
 
 def _tekst_po_vozilu(izvjestaj: DnevniIzvjestaj) -> list[str]:
+    # Stupac tip je širok 6 znakova, osim ako je neki tip dulji (hladnjaca).
+    t = max([6] + [len(v.vozilo.tip) for v in izvjestaj.vozila])
     redovi = [
         "Po vozilu",
-        f"  {'vozilo':<6}  {'tip':<6}  {'ture':>4}  {'dostave':>7}  {'km':>7}  "
+        f"  {'vozilo':<6}  {'tip':<{t}}  {'ture':>4}  {'dostave':>7}  {'km':>7}  "
         f"{'kašnjenja':>9}  {'radno vrijeme':>13}  {'popunjenost (masa)':>18}",
     ]
     for v in izvjestaj.vozila:
         redovi.append(
-            f"  {v.vozilo.id:<6}  {v.vozilo.tip:<6}  {v.ture:>4}  {v.dostave:>7}  "
+            f"  {v.vozilo.id:<6}  {v.vozilo.tip:<{t}}  {v.ture:>4}  {v.dostave:>7}  "
             f"{broj(v.km, 1):>7}  {v.kasnjenja:>9}  {_postotak(v.radno_vrijeme_pct):>13}  "
             f"{_postotak(v.popunjenost_masa_pct):>18}"
         )
@@ -222,7 +229,7 @@ def _tekst_dnevni(izvjestaj: DnevniIzvjestaj) -> list[str]:
     ]
     for n in izvjestaj.neisporucene:
         redovi.append(
-            f"    {n.id}  prozor {hhmm(n.prozor_od)}–{hhmm(n.prozor_do)}  "
+            f"    {_oznaka(n)}  prozor {hhmm(n.prozor_od)}–{hhmm(n.prozor_do)}  "
             f"{broj(n.masa_kg, 1)} kg  {broj(n.volumen_m3, 2)} m³"
         )
     return redovi
