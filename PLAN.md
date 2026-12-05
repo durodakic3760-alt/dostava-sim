@@ -15,12 +15,15 @@ dostava_sim/
     naivni.py      # narudžbe redom, u prvo vozilo gdje stane
     pametni.py     # najbliža sljedeća po vremenu (vožnja + čekanje), prednost onima koje
                    # neće kasniti, uz kapacitet; zatim 2-opt poboljšanje rute
+    ravnomjerni.py # sva vozila istodobno po vremenu (slabost 1); zatim 2-opt i
+                   # umetanje preostalih narudžbi
   simulacija.py    # prolazi rutu kroz vrijeme, računa dolaske i kašnjenja
-  usporedba.py     # tablica naivni vs pametni na više seedova
+  usporedba.py     # tablica naivni / pametni / ravnomjerni na više seedova
   provjera.py      # provjerava sva pravila na gotovom rezultatu
   izvjestaj.py     # terminal + CSV
+  dashboard.py     # jedna samostalna HTML datoteka iz rasporeda (izlaz/dashboard.html)
   cli.py           # pokretanje: py -m dostava_sim --seed 42 --narudzbe 100 --vozila 5 --dispecer pametni
-                   #             [--hladnjace 0]
+                   #             [--hladnjace 0] [--dashboard]
 tests/
   test_pravila.py, test_generator.py, test_dispecer.py, test_simulacija.py
 ```
@@ -50,5 +53,5 @@ Vrijeme se svugdje vodi u minutama od ponoći (08:00 = 480). Tako nema problema 
 | 4 Algoritam | naivni i pametni dispečer, simulacija | tablica usporedbe km / kašnjenja na 10 seedova |
 | 5 Greška | skrivena greška, lov iz simptoma | test koji je hvata + popravak |
 | 6 Refaktor | novi tip vozila: hladnjača (samo neke narudžbe) | svi stari testovi prolaze |
-| 7 Paralelno | dashboard, izvještaj, code review | tri rezultata spojena bez sukoba |
+| 7 Paralelno | dashboard, treći (ravnomjerni) dispečer, code review | tri rezultata spojena bez sukoba, referenca nepromijenjena |
 | 8 Isporuka | objavljeni dashboard, dnevni zakazani izvještaj | link radi, izvještaj stiže |

@@ -25,6 +25,17 @@ def test_naivni_dispecer_i_broj_vozila(tmp_path, capsys):
     assert "3 vozila, dispečer naivni" in capsys.readouterr().out
 
 
+def test_ravnomjerni_dispecer(tmp_path, capsys):
+    kod = main([
+        "--seed", "42", "--narudzbe", "100", "--dispecer", "ravnomjerni",
+        "--izlaz", str(tmp_path),
+    ])
+    ispis = capsys.readouterr().out
+    assert kod == 0
+    assert "dispečer ravnomjerni" in ispis
+    assert "Provjera pravila: nema kršenja" in ispis
+
+
 @pytest.mark.parametrize("argumenti", [
     ["--seed", "42", "--narudzbe", "200"],  # izvan 30–150
     ["--seed", "42", "--narudzbe", "100", "--vozila", "9"],  # izvan 3–8

@@ -1,11 +1,16 @@
-"""Usporedba naivnog i pametnog dispečera na više seedova.
+"""Usporedba naivnog, pametnog i ravnomjernog dispečera na više seedova.
 
-Pokretanje: python -m dostava_sim.usporedba
+Svaki stupac metrika prikazuje N/P/R (naivni/pametni/ravnomjerni). Kriterijski
+stupci primjenjuju kriterij iz ZADATAK.md (zadovoljava_kriterij) na par
+dispečera: „kriterij“ je P prema N, „kriterij R/N“ je R prema N, a
+„kriterij R/P“ je R prema P. Ispod tablice je zbroj DA po kriterijskom stupcu.
+
+Pokretanje: py -m dostava_sim.usporedba
 """
 
 from dataclasses import dataclass
 
-from dostava_sim.dispecer import naivni, pametni
+from dostava_sim.dispecer import naivni, pametni, ravnomjerni
 from dostava_sim.generator import generiraj
 from dostava_sim.izvjestaj import dnevni
 from dostava_sim.modeli import Raspored
@@ -60,26 +65,60 @@ def usporedi(seed: int, broj_narudzbi: int = BROJ_NARUDZBI, broj_vozila: int = B
     return izmjeri(naivni.rasporedi(scenarij)), izmjeri(pametni.rasporedi(scenarij))
 
 
+def usporedi_sve(seed: int, broj_narudzbi: int = BROJ_NARUDZBI, broj_vozila: int = BROJ_VOZILA):
+    """Vrati (metrike naivnog, pametnog, ravnomjernog) za jedan seed."""
+    scenarij = generiraj(seed, broj_narudzbi, broj_vozila)
+    return (
+        izmjeri(naivni.rasporedi(scenarij)),
+        izmjeri(pametni.rasporedi(scenarij)),
+        izmjeri(ravnomjerni.rasporedi(scenarij)),
+    )
+
+
+def kriteriji(n: Metrike, p: Metrike, r: Metrike) -> tuple[bool, bool, bool]:
+    """Kriterijski stupci tablice: (P prema N, R prema N, R prema P)."""
+    return zadovoljava_kriterij(n, p), zadovoljava_kriterij(n, r), zadovoljava_kriterij(p, r)
+
+
+def _npr(vrijednosti, oblik: str = "") -> str:
+    return "/".join(format(v, oblik) for v in vrijednosti)
+
+
 def tablica(seedovi=SEEDOVI) -> str:
+    zaglavlje = (
+        f"{'seed':>4} | {'km N/P/R':>20} | {'km/narudžba N/P/R':>17} | {'kašnjenja N/P/R':>15} "
+        f"| {'neisporučene N/P/R':>18} | {'rad. vrijeme % N/P/R':>20} "
+        f"| {'popunjenost % N/P/R':>19} | kriterij | kriterij R/N | kriterij R/P"
+    )
     redovi = [
-        f"Usporedba: {BROJ_NARUDZBI} narudžbi, {BROJ_VOZILA} vozila (N = naivni, P = pametni)",
+        f"Usporedba: {BROJ_NARUDZBI} narudžbi, {BROJ_VOZILA} vozila "
+        "(N = naivni, P = pametni, R = ravnomjerni)",
         "",
-        f"{'seed':>4} | {'km N/P':>15} | {'km/narudžba N/P':>15} | {'kašnjenja N/P':>13} "
-        f"| {'neisporučene N/P':>16} | {'rad. vrijeme % N/P':>18} "
-        f"| {'popunjenost % N/P':>17} | kriterij",
-        "-" * 135,
+        zaglavlje,
+        "-" * len(zaglavlje),
     ]
+    zbroj_da = [0, 0, 0]
     for seed in seedovi:
-        n, p = usporedi(seed)
-        kriterij = "DA" if zadovoljava_kriterij(n, p) else "NE"
-        km = f"{n.km:.1f}/{p.km:.1f}"
-        km_po = f"{n.km_po_narudzbi:.1f}/{p.km_po_narudzbi:.1f}"
-        rad = f"{n.radno_vrijeme_pct:.1f}/{p.radno_vrijeme_pct:.1f}"
-        pop = f"{n.popunjenost_masa_pct:.1f}/{p.popunjenost_masa_pct:.1f}"
+        m = usporedi_sve(seed)
+        oznake = []
+        for i, da in enumerate(kriteriji(*m)):
+            zbroj_da[i] += da
+            oznake.append("DA" if da else "NE")
         redovi.append(
-            f"{seed:>4} | {km:>15} | {km_po:>15} | {f'{n.kasnjenja}/{p.kasnjenja}':>13} "
-            f"| {f'{n.neisporucene}/{p.neisporucene}':>16} | {rad:>18} | {pop:>17} | {kriterij}"
+            f"{seed:>4} | {_npr((x.km for x in m), '.1f'):>20} "
+            f"| {_npr((x.km_po_narudzbi for x in m), '.1f'):>17} "
+            f"| {_npr(x.kasnjenja for x in m):>15} "
+            f"| {_npr(x.neisporucene for x in m):>18} "
+            f"| {_npr((x.radno_vrijeme_pct for x in m), '.1f'):>20} "
+            f"| {_npr((x.popunjenost_masa_pct for x in m), '.1f'):>19} "
+            f"| {oznake[0]:>8} | {oznake[1]:>12} | {oznake[2]:>12}"
         )
+    broj = len(seedovi)
+    redovi.append("-" * len(zaglavlje))
+    redovi.append(
+        f"Zbroj DA: kriterij {zbroj_da[0]}/{broj}, "
+        f"kriterij R/N {zbroj_da[1]}/{broj}, kriterij R/P {zbroj_da[2]}/{broj}"
+    )
     return "\n".join(redovi)
 
 

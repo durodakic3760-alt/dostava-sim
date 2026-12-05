@@ -3,6 +3,7 @@
 py -m dostava_sim --seed 42 --narudzbe 100 --vozila 5 --dispecer pametni --hladnjace 0
 
 Ispiše izvještaj u terminal i zapiše dostave.csv i vozila.csv u mapu --izlaz.
+Sa zastavicom --dashboard u istu mapu zapiše i dashboard.html.
 Izlazni kod: 0 ako je raspored ispravan, 1 ako provjera nađe kršenja,
 2 ako su argumenti krivi.
 """
@@ -10,12 +11,13 @@ Izlazni kod: 0 ako je raspored ispravan, 1 ako provjera nađe kršenja,
 import argparse
 from pathlib import Path
 
-from dostava_sim.dispecer import naivni, pametni
+from dostava_sim.dashboard import zapisi_html
+from dostava_sim.dispecer import naivni, pametni, ravnomjerni
 from dostava_sim.generator import generiraj
 from dostava_sim.izvjestaj import tekst, zapisi_csv
 from dostava_sim.provjera import provjeri
 
-DISPECERI = {"naivni": naivni, "pametni": pametni}
+DISPECERI = {"naivni": naivni, "pametni": pametni, "ravnomjerni": ravnomjerni}
 ZADANO_VOZILA = 5
 ZADANI_DISPECER = "pametni"
 ZADANA_MAPA = Path("izlaz")
@@ -43,6 +45,10 @@ def napravi_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--izlaz", type=Path, default=ZADANA_MAPA,
         help=f"mapa za CSV datoteke (zadano {ZADANA_MAPA})",
+    )
+    parser.add_argument(
+        "--dashboard", action="store_true",
+        help="u mapu --izlaz zapiši i dashboard.html",
     )
     return parser
 
@@ -73,4 +79,6 @@ def main(argv: list[str] | None = None) -> int:
     print(tekst(raspored, naslov, krsenja))
     dostave, vozila = zapisi_csv(raspored, args.izlaz)
     print(f"\nCSV: {dostave}, {vozila}")
+    if args.dashboard:
+        print(f"Dashboard: {zapisi_html(raspored, args.izlaz, naslov)}")
     return 1 if krsenja else 0
