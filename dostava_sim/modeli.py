@@ -150,8 +150,7 @@ class Ruta:
                 cilj = korak.narudzba.lokacija
             elif isinstance(korak, Povratak):
                 cilj = DEPO
-            else:  # utovar i pauza su u depou
-                trenutna = DEPO
+            else:  # utovar i pauza su na mjestu i ne pomiču vozilo
                 continue
             ukupno += km(trenutna, cilj)
             trenutna = cilj
