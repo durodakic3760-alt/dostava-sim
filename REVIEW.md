@@ -2,12 +2,12 @@
 
 ## Uvod
 
-Pregledan je cijeli kod u `dostava_sim/` i `tests/` iz commita **dc6e23b** („Razina 6: hladnjača
+Pregledan je cijeli kod u `dostava_sim/` i `tests/` iz commita **a574ec6** („Razina 6: hladnjača
 i pravilo 9, uz referencu izlaza“). Mjerila su ZADATAK.md, PLAN.md i CLAUDE.md (pravila 1–9 i
 odluke iz razine 1). Brojevi redaka odnose se na taj commit. Datoteke koje su nastale poslije
 (dashboard, ravnomjerni dispečer i njihovi testovi) nisu pregledane.
 
-Svaki nalaz provjeren je malom skriptom nad kopijom commita izvan projekta (`git archive dc6e23b`).
+Svaki nalaz provjeren je malom skriptom nad kopijom commita izvan projekta (`git archive a574ec6`).
 Dodatno je napravljeno sljedeće:
 - široki prolaz: 2.430 rasporeda (3–8 vozila, sve dopuštene hladnjače, 30/90/150 narudžbi,
   seedovi 1–15, oba dispečera), na kojima `provjera` nije našla nijedno kršenje;

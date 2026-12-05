@@ -27,6 +27,15 @@ razilaze, pitaj korisnika prije promjene.
 - Pokretanje: `py -m dostava_sim --seed 42 --narudzbe 100 --vozila 5 --dispecer pametni --hladnjace 0`
 - Ponovno snimanje reference (samo kad se izlaz namjerno mijenja): `py tests/referenca/napravi.py`
 
+## Isporuka (razina 8)
+- Javni repozitorij: github.com/durodakic3760-alt/dostava-sim, grana `main`.
+- `.github/workflows/dashboard.yml`: testovi na Linuxu pri svakom pushu i u 06:00 po Zagrebu.
+  Ako prođu, na `main` se radi dashboard (seed = današnji datum po Zagrebu, pametni, 100
+  narudžbi, 5 vozila, 1 hladnjača) i objavljuje na GitHub Pages. Objavljuje se samo HTML.
+- Cron radi u UTC-u: zakazana su dva runa (04 i 05 UTC), a posao `termin` pusti samo onaj
+  koji tog dana pada u 06:00 po Zagrebu.
+- Commiti idu s GitHub noreply adresom (lokalni `git config user.email`), ne s osobnom.
+
 ## Arhitektura
 Tok podataka: `generator` → `dispecer` (naivni ili pametni) → `simulacija` → `provjera` → `izvjestaj`.
 - `udaljenost.py` je jedino mjesto za izračun km i minuta

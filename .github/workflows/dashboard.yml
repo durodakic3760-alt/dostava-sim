@@ -1,0 +1,88 @@
+# Testovi na svaki push; ako prođu, dashboard za današnji dan ide na GitHub Pages.
+# Isto se radi svaki dan u 06:00 po zagrebačkom vremenu.
+name: Testovi i dashboard
+
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    # Cron radi u UTC-u. 06:00 u Zagrebu je 04:00 UTC ljeti (CEST) i 05:00 UTC zimi (CET).
+    # Pokreću se oba; posao "termin" pusti samo onaj koji tog dana odgovara 06:00.
+    - cron: "0 4 * * *"
+    - cron: "0 5 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  termin:
+    runs-on: ubuntu-latest
+    outputs:
+      pokreni: ${{ steps.provjera.outputs.pokreni }}
+    steps:
+      - id: provjera
+        env:
+          RASPORED: ${{ github.event.schedule }}
+        run: |
+          # Gleda se pomak, a ne trenutni sat, jer GitHub zakazane runove zna pokrenuti sa zakašnjenjem.
+          pomak=$(TZ=Europe/Zagreb date +%z)
+          if [ -z "$RASPORED" ]; then
+            pokreni=da
+          elif [ "$RASPORED" = "0 4 * * *" ] && [ "$pomak" = "+0200" ]; then
+            pokreni=da
+          elif [ "$RASPORED" = "0 5 * * *" ] && [ "$pomak" = "+0100" ]; then
+            pokreni=da
+          else
+            pokreni=ne
+          fi
+          echo "Raspored: '${RASPORED}', pomak Zagreba: ${pomak}, pokreni: ${pokreni}"
+          echo "pokreni=${pokreni}" >> "$GITHUB_OUTPUT"
+
+  testovi:
+    needs: termin
+    if: needs.termin.outputs.pokreni == 'da'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pytest
+      - run: python -m pytest
+
+  dashboard:
+    needs: testovi
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Napravi dashboard za današnji dan
+        run: |
+          seed=$(TZ=Europe/Zagreb date +%Y%m%d)
+          # Ako provjera nađe kršenje pravila, program izlazi s 1 i ništa se ne objavljuje.
+          python -m dostava_sim --seed "$seed" --narudzbe 100 --vozila 5 --hladnjace 1 \
+            --dispecer pametni --dashboard --izlaz izlaz
+          mkdir stranica
+          cp izlaz/dashboard.html stranica/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: stranica
+
+  objava:
+    needs: dashboard
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.objava.outputs.page_url }}
+    steps:
+      - id: objava
+        uses: actions/deploy-pages@v4
